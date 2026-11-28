@@ -872,6 +872,22 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     this.scrollToProducts();
   }
 
+  /** Vitrina: menú "Categorías" de la cabecera (reemplaza la fila de píldoras). */
+  catMenuOpen = false;
+
+  /** Nombre de la categoría elegida para el botón del menú ("Moda y Belleza"). */
+  get selectedCategoryLabel(): string {
+    return this.homeSectors.find((s) => s.value === this.selectedCategory)?.label
+      || this.getVisibleCategories().find((c) => c.value === this.selectedCategory)?.label
+      || 'Categorías';
+  }
+
+  /** Elige una categoría desde el menú: filtra el catálogo y baja a él. */
+  chooseHomeCategory(value: string): void {
+    this.catMenuOpen = false;
+    this.onHomeSector(value);
+  }
+
   onHomeSector(value: string): void {
     this.selectedCategory = value;
     this.filterProducts();
