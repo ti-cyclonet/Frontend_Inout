@@ -2,6 +2,19 @@
   <div class="marketplace-modern" [ngClass]="'sector-' + businessSector" [class.is-menu]="showMenuBoard" [class.is-home]="tenantId === 'home'">
     <!-- Encabezado (barra oscura con vidrio, como la navegación de la landing de InOut) -->
     <header class="modern-header" #mkHeader>
+      <!-- Vitrina: franja de servicio delgada (como la de las grandes tiendas) -->
+      <div class="mk-topbar" *ngIf="tenantId === 'home'">
+        <div class="mk-topbar-inner">
+          <span class="mk-topbar-msg">
+            <svg class="mk-ico" viewBox="0 0 16 16" aria-hidden="true"><use href="assets/icons/bootstrap-icons.svg#shop"/></svg>
+            Compra a negocios de tu ciudad · la tienda te confirma por WhatsApp
+          </span>
+          <nav class="mk-topbar-links" aria-label="Enlaces de CycloNet Market">
+            <a href="https://www.cyclonet.com.co/inout/" target="_blank" rel="noopener">Vende en CycloNet Market</a>
+            <a href="mailto:ti.cyclonet&#64;hotmail.com">Ayuda</a>
+          </nav>
+        </div>
+      </div>
       <div class="header-top">
         <div class="brand-wrap">
           <!-- En la tienda de un negocio: volver a la vitrina general (recarga completa,
@@ -14,6 +27,25 @@
             <h1 *ngIf="tenantId === 'home'">CycloNet <span class="market">Market</span></h1>
             <h1 *ngIf="tenantId !== 'home'"><a class="brand-link" href="/marketplace/home" title="Ver todas las tiendas">CycloNet <span class="market">Market</span></a></h1>
             <span class="business-name" *ngIf="tenantId !== 'home' && storeName">{{ storeName }}</span>
+          </div>
+        </div>
+        <!-- Vitrina: las categorías van en un menú (solo los sectores con productos), no en una fila que se corta -->
+        <div class="mk-catmenu" *ngIf="tenantId === 'home'">
+          <button type="button" class="mk-catmenu-btn" (click)="catMenuOpen = !catMenuOpen" [attr.aria-expanded]="catMenuOpen" aria-haspopup="true" aria-controls="mk-catmenu-panel"
+                  [attr.aria-label]="'Categorías' + (selectedCategory === 'all' ? '' : ': ' + selectedCategoryLabel)">
+            <svg class="mk-ico" viewBox="0 0 16 16" aria-hidden="true"><use [attr.href]="'assets/icons/bootstrap-icons.svg#' + (catMenuOpen ? 'x-lg' : 'list')"/></svg>
+            <span class="mk-catmenu-label">{{ selectedCategory === 'all' ? 'Categorías' : selectedCategoryLabel }}</span>
+          </button>
+          <div class="mk-catmenu-backdrop" *ngIf="catMenuOpen" (click)="catMenuOpen = false"></div>
+          <div class="mk-catmenu-panel" id="mk-catmenu-panel" *ngIf="catMenuOpen" role="menu" (keydown.escape)="catMenuOpen = false">
+            <p class="mk-catmenu-title">Explora por sector</p>
+            <button type="button" role="menuitemradio" [attr.aria-checked]="selectedCategory === 'all'" [class.active]="selectedCategory === 'all'" (click)="chooseHomeCategory('all')">
+              <span>Todas las categorías</span><small>{{ products.length }}</small>
+            </button>
+            <button type="button" role="menuitemradio" *ngFor="let s of homeSectors; trackBy: trackByValue" [attr.aria-checked]="selectedCategory === s.value"
+                    [class.active]="selectedCategory === s.value" (click)="chooseHomeCategory(s.value)">
+              <span>{{ s.label }}</span><small>{{ s.count }}</small>
+            </button>
           </div>
         </div>
         <div class="search-container">
@@ -53,7 +85,7 @@
         </div>
       </div>
 
-      <nav class="categories-nav" *ngIf="!showMenuBoard" aria-label="Categorías">
+      <nav class="categories-nav" *ngIf="!showMenuBoard && tenantId !== 'home'" aria-label="Categorías">
         <button class="category-btn"
                 *ngFor="let category of getVisibleCategories(); trackBy: trackByValue"
                 [class.active]="selectedCategory === category.value"
