@@ -1,4 +1,5 @@
 import { EinvoicingSettingsComponent } from './einvoicing-settings.component';
+import { BillingProfileSettingsComponent } from './billing-profile-settings.component';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { BusinessModules, BusinessModulesService, ModuleKey } from '../../shared
 @Component({
   selector: 'app-setting',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent],
+  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent],
   templateUrl: './setting.component.html',
   styleUrls: ['./setting.component.css']
 })

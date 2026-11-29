@@ -1,0 +1,84 @@
+<div class="bp">
+  <p class="bp-intro">
+    Con estos datos te factura CycloNet tu plan de InOut: salen en la factura como adquirente y la recibes en el correo que indiques.
+  </p>
+
+  <p class="bp-muted" *ngIf="!isAdmin">Solo el administrador del negocio puede ver y cambiar los datos de facturación.</p>
+
+  <ng-container *ngIf="isAdmin">
+    <p class="bp-muted" *ngIf="loading">Cargando…</p>
+    <p class="bp-error" *ngIf="!loading && error">{{ error }}</p>
+
+    <ng-container *ngIf="!loading && !error">
+      <p class="bp-pending" *ngIf="!configured">Aún no has confirmado tus datos de facturación. Revisa y completa lo que falta.</p>
+
+      <div class="bp-person" role="radiogroup" aria-label="Tipo de persona">
+        <label [class.bp-on]="p.personType === 'J'">
+          <input type="radio" name="bpPersonType" value="J" [checked]="p.personType === 'J'" (change)="onPersonType('J')"> Persona jurídica (empresa)
+        </label>
+        <label [class.bp-on]="p.personType === 'N'">
+          <input type="radio" name="bpPersonType" value="N" [checked]="p.personType === 'N'" (change)="onPersonType('N')"> Persona natural
+        </label>
+      </div>
+
+      <div class="bp-grid">
+        <label class="bp-wide" *ngIf="p.personType === 'J'">Razón social (como en el RUT)
+          <input [(ngModel)]="p.businessName" (ngModelChange)="revalidate()" maxlength="200" autocomplete="organization">
+        </label>
+        <ng-container *ngIf="p.personType === 'N'">
+          <label>Nombres
+            <input [(ngModel)]="p.firstNames" (ngModelChange)="revalidate()" maxlength="100" autocomplete="given-name">
+          </label>
+          <label>Apellidos
+            <input [(ngModel)]="p.lastNames" (ngModelChange)="revalidate()" maxlength="100" autocomplete="family-name">
+          </label>
+        </ng-container>
+
+        <label>Tipo de documento
+          <select [(ngModel)]="p.documentType" (ngModelChange)="onDocumentType()" [disabled]="p.personType === 'J'">
+            <option *ngFor="let d of documentTypes" [ngValue]="d.code">{{ d.label }}</option>
+          </select>
+        </label>
+        <div class="bp-doc" [class.bp-doc--nit]="p.documentType === 'NIT'">
+          <label>Número {{ p.documentType === 'NIT' ? '(sin DV)' : '' }}
+            <input [(ngModel)]="p.documentNumber" (ngModelChange)="revalidate()" [attr.inputmode]="p.documentType === 'CE' || p.documentType === 'PP' ? null : 'numeric'" maxlength="20"
+                   [placeholder]="p.documentType === 'NIT' ? '901515884' : ''">
+          </label>
+          <label *ngIf="p.documentType === 'NIT'">DV
+            <input [(ngModel)]="p.checkDigit" (ngModelChange)="revalidate()" inputmode="numeric" maxlength="1" class="bp-dv" [class.bp-bad]="dvMismatch" aria-label="Dígito de verificación">
+          </label>
+        </div>
+        <small class="bp-hint bp-wide-all" *ngIf="dvMismatch">El dígito de verificación no coincide con el NIT. Revisa el número en tu RUT.</small>
+
+        <label class="bp-wide">Dirección
+          <input [(ngModel)]="p.address" (ngModelChange)="revalidate()" maxlength="255" autocomplete="street-address" placeholder="Cra 5 # 10-20, Local 2">
+        </label>
+        <label>Ciudad o municipio
+          <input [(ngModel)]="p.city" (ngModelChange)="revalidate()" maxlength="120" autocomplete="address-level2" placeholder="Cartagena">
+        </label>
+        <label>Teléfono
+          <input [(ngModel)]="p.phone" (ngModelChange)="revalidate()" maxlength="30" inputmode="tel" autocomplete="tel">
+        </label>
+        <label class="bp-wide">Correo para recibir las facturas
+          <input type="email" [(ngModel)]="p.billingEmail" (ngModelChange)="revalidate()" maxlength="255" autocomplete="email">
+        </label>
+        <label>IVA
+          <select [(ngModel)]="p.taxRegime" (ngModelChange)="revalidate()">
+            <option [ngValue]="null" disabled>Elige…</option>
+            <option value="48">Responsable de IVA</option>
+            <option value="49">No responsable de IVA</option>
+          </select>
+        </label>
+        <label class="bp-wide" *ngIf="p.personType === 'J'">Nombre del contacto <small>(opcional)</small>
+          <input [(ngModel)]="p.contactName" maxlength="200" autocomplete="name">
+        </label>
+      </div>
+
+      <ul class="bp-errors" *ngIf="errors.length" role="alert"><li *ngFor="let e of errors">{{ e }}</li></ul>
+
+      <button type="button" class="btn btn-sm btn-primary bp-save" [disabled]="saving" (click)="save()">
+        <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>{{ saving ? 'Guardando…' : 'Guardar datos de facturación' }}
+      </button>
+    </ng-container>
+  </ng-container>
+</div>
