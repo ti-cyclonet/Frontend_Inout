@@ -558,3 +558,134 @@
   :host([data-home]) .mk-catmenu-label { display: none; }
   :host([data-home]) .mk-catmenu-btn { padding: 0.55rem 0.65rem; }
 }
+
+/* ═══════════════════════════ MODA (grid-moda) ═══════════════════════════
+ * Para tiendas de ropa: catálogo editorial. Fondo claro, fotos altas 3:4 de
+ * prenda completa sin marco, nombre en mayúsculas espaciadas, precio sobrio,
+ * botón negro de ancho completo y títulos con serifa (Playfair Display).
+ * Colores en variables (--md-*): sus paletas (Perla, Rosa, Salvia) solo los
+ * cambian. */
+:host([data-theme="moda"]) {
+  --md-bg: #faf8f5;
+  --md-paper: #ffffff;
+  --md-ink: #111111;
+  --md-muted: #6f6a63;
+  --md-line: #e7e2da;
+  --md-accent: #111111;
+  --md-accent-ink: #ffffff;
+  --md-soft: #f1ece4;
+  --mk-blue: var(--md-accent); --mk-blue-l: var(--md-accent); --mk-blue-d: var(--md-accent);
+  --mk-orange: var(--md-accent); --mk-orange-d: var(--md-accent);
+  --mk-night: var(--md-ink); --mk-night-2: var(--md-soft);
+  --mk-sector: var(--md-accent); --mk-sector-soft: var(--md-soft); --mk-sector-ink: var(--md-ink);
+  --mk-bg: var(--md-bg); --mk-surface: var(--md-paper); --mk-border: var(--md-line);
+  --mk-text: var(--md-ink); --mk-muted: var(--md-muted); --mk-ink-d: var(--md-ink); --mk-muted-d: var(--md-muted);
+  --mk-radius: 2px; --mk-radius-lg: 4px;
+  --mk-font-d: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --mk-shadow-lg: 0 24px 60px -32px rgba(17, 17, 17, 0.35);
+}
+/* Paletas */
+:host([data-theme="moda"][data-palette="rosa"]) {
+  --md-bg: #fbf3f2; --md-paper: #ffffff; --md-ink: #2b1a1e; --md-muted: #7d6268; --md-line: #f0dcdc; --md-accent: #b4536a; --md-soft: #f6e4e3;
+}
+:host([data-theme="moda"][data-palette="salvia"]) {
+  --md-bg: #f3f5f0; --md-paper: #ffffff; --md-ink: #1d2620; --md-muted: #63705f; --md-line: #dfe5da; --md-accent: #4f6b55; --md-soft: #e6ece2;
+}
+
+/* Barra: blanca, línea fina; categorías como texto subrayado */
+:host([data-theme="moda"]) .modern-header { background: rgba(255, 255, 255, 0.94); box-shadow: inset 0 -1px 0 var(--md-line); color: var(--md-ink); }
+:host([data-theme="moda"]) .brand h1 { color: var(--md-ink); font-weight: 700; letter-spacing: 0; }
+:host([data-theme="moda"]) .brand .market { background: none; -webkit-text-fill-color: currentColor; color: var(--md-accent); font-style: italic; }
+:host([data-theme="moda"]) .business-name { color: var(--md-muted); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.7rem; }
+:host([data-theme="moda"]) .mk-back { color: var(--md-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--md-line); }
+:host([data-theme="moda"]) .mk-back:hover { color: var(--md-ink); background: var(--md-soft); }
+:host([data-theme="moda"]) .search-box { border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--md-ink); }
+:host([data-theme="moda"]) .search-box:focus-within { background: transparent; box-shadow: inset 0 -2px 0 var(--md-accent); }
+:host([data-theme="moda"]) .search-box input { color: var(--md-ink); }
+:host([data-theme="moda"]) .search-box input::placeholder,
+:host([data-theme="moda"]) .search-ico { color: var(--md-muted); }
+:host([data-theme="moda"]) .session-chip,
+:host([data-theme="moda"]) .session-login { color: var(--md-ink); border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--md-ink); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+:host([data-theme="moda"]) .session-login:hover:not(:disabled),
+:host([data-theme="moda"]) .session-chip:hover { background: var(--md-ink); color: #fff; }
+:host([data-theme="moda"]) .cart-icon { border-radius: 0; background: var(--md-accent); box-shadow: none; }
+:host([data-theme="moda"]) .cart-count { border-radius: 0; color: var(--md-accent); box-shadow: 0 0 0 2px var(--md-paper); }
+:host([data-theme="moda"]) .gift-btn { border-radius: 0; background: var(--md-ink); box-shadow: none; }
+:host([data-theme="moda"]) .category-btn {
+  color: var(--md-muted); background: transparent; box-shadow: none; border-radius: 0; padding: 0.4rem 0.1rem; margin-right: 1.1rem;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+}
+:host([data-theme="moda"]) .category-btn:hover { color: var(--md-ink); background: transparent; }
+:host([data-theme="moda"]) .category-btn.active { color: var(--md-ink); background: transparent; box-shadow: inset 0 -2px 0 var(--md-accent); }
+
+/* Portada editorial: fondo claro, título grande con serifa, foto alta */
+:host([data-theme="moda"]) .mk-hero { color: var(--md-ink); background: var(--md-bg); }
+:host([data-theme="moda"]) .mk-hero-grid,
+:host([data-theme="moda"]) .mk-glow { display: none; }
+:host([data-theme="moda"]) .mk-hero-title { color: var(--md-ink); font-weight: 600; letter-spacing: -0.01em; line-height: 1.02; }
+:host([data-theme="moda"]) .mk-hero-title em,
+:host([data-theme="moda"]) .mk-h2 em { background: none; -webkit-text-fill-color: currentColor; color: var(--md-accent); font-style: italic; font-weight: 600; }
+:host([data-theme="moda"]) .mk-eyebrow { color: var(--md-muted); letter-spacing: 0.28em; }
+:host([data-theme="moda"]) .mk-hero-lead { color: var(--md-muted); }
+:host([data-theme="moda"]) .mk-hero-logo { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--md-line); }
+:host([data-theme="moda"]) .mk-btn { border-radius: 0; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.76rem; padding: 1rem 1.7rem; }
+:host([data-theme="moda"]) .mk-btn--orange { background: var(--md-accent); color: var(--md-accent-ink); box-shadow: none; }
+:host([data-theme="moda"]) .mk-btn--glass { color: var(--md-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--md-ink); backdrop-filter: none; }
+:host([data-theme="moda"]) .mk-btn--glass:hover { color: #fff; background: var(--md-ink); }
+:host([data-theme="moda"]) .mk-pills li { color: var(--md-ink); background: transparent; border-radius: 0; box-shadow: inset 0 0 0 1px var(--md-line); }
+:host([data-theme="moda"]) .mk-pills li .mk-ico { color: var(--md-accent); }
+/* El carrusel de la portada con proporción de revista (vertical) */
+:host([data-theme="moda"]) .carousel-container { border-radius: 0; aspect-ratio: 4 / 5; max-height: 560px; background: var(--md-soft); box-shadow: 16px 16px 0 -1px var(--md-soft); }
+:host([data-theme="moda"]) .slide-overlay { background: linear-gradient(to top, rgba(17, 17, 17, 0.72), transparent); }
+:host([data-theme="moda"]) .slide-overlay p { border-radius: 0; background: var(--md-paper); color: var(--md-ink); }
+
+:host([data-theme="moda"]) .mk-sheet { margin-top: 0; border-radius: 0; background: var(--md-bg); box-shadow: inset 0 1px 0 var(--md-line); }
+:host([data-theme="moda"]) .mk-h2 { font-weight: 600; letter-spacing: -0.01em; }
+:host([data-theme="moda"]) .mk-count { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--md-line); color: var(--md-ink); }
+
+/* Catálogo: 3 columnas amplias (2 en celular), foto 3:4 sin marco, texto centrado */
+:host([data-theme="moda"]) .products-grid-modern { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 2.4rem 1.4rem; }
+:host([data-theme="moda"]) .product-card-modern { border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+:host([data-theme="moda"]) .product-card-modern:hover { transform: none; box-shadow: none; }
+:host([data-theme="moda"]) .product-image-modern { aspect-ratio: 3 / 4; border-radius: 0; background: var(--md-soft); }
+:host([data-theme="moda"]) .product-card-modern:hover .product-image-modern img { transform: scale(1.03); }
+:host([data-theme="moda"]) .product-info-modern { padding: 0.9rem 0.2rem 0; text-align: center; align-items: center; gap: 0.25rem; }
+:host([data-theme="moda"]) .product-info-modern h3 { font: 600 0.82rem/1.4 var(--mk-font-b); letter-spacing: 0.12em; text-transform: uppercase; color: var(--md-ink); }
+:host([data-theme="moda"]) .product-info-modern p { color: var(--md-muted); font-size: 0.8rem; }
+:host([data-theme="moda"]) .price-section,
+:host([data-theme="moda"]) .product-actions-modern { justify-content: center; width: 100%; }
+:host([data-theme="moda"]) .current-price { font: 500 0.95rem var(--mk-font-b); letter-spacing: 0.04em; color: var(--md-ink); }
+:host([data-theme="moda"]) .product-badge,
+:host([data-theme="moda"]) .offer-kind,
+:host([data-theme="moda"]) .offer-badge { border-radius: 0; background: var(--md-paper); color: var(--md-ink); letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.6rem; box-shadow: none; }
+:host([data-theme="moda"]) .product-actions-modern { flex-direction: column; gap: 0.2rem; }
+:host([data-theme="moda"]) .btn-add-cart,
+:host([data-theme="moda"]) .offer-add {
+  width: 100%; justify-content: center; border-radius: 0; background: var(--md-accent); color: var(--md-accent-ink); box-shadow: none;
+  text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.72rem; font-weight: 600; padding: 0.85rem 1rem;
+}
+:host([data-theme="moda"]) .btn-add-cart:hover,
+:host([data-theme="moda"]) .offer-add:hover { filter: none; background: var(--md-ink); }
+:host([data-theme="moda"]) .btn-details { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.66rem; text-decoration: underline; text-underline-offset: 3px; border-radius: 0; }
+:host([data-theme="moda"]) .btn-details:hover { color: var(--md-accent); background: transparent; }
+:host([data-theme="moda"]) .offers-section::before { border-radius: 0; background: var(--md-paper); box-shadow: inset 0 0 0 1px var(--md-line); }
+:host([data-theme="moda"]) .offers-banner { border-radius: 0; background: var(--md-ink); }
+:host([data-theme="moda"]) .offer-card,
+:host([data-theme="moda"]) .featured-card { border-radius: 0; box-shadow: inset 0 0 0 1px var(--md-line); }
+:host([data-theme="moda"]) .offer-card:hover,
+:host([data-theme="moda"]) .featured-card:hover { transform: none; box-shadow: inset 0 0 0 1px var(--md-ink); }
+:host([data-theme="moda"]) .floating-cart { border-radius: 0; background: var(--md-accent); box-shadow: 0 16px 36px -14px rgba(17, 17, 17, 0.5); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; }
+:host([data-theme="moda"]) .mk-footer { color: var(--md-muted); background: var(--md-paper); border-image: none; border-top: 1px solid var(--md-line); }
+:host([data-theme="moda"]) .mk-footer a { color: var(--md-ink); border-radius: 0; }
+
+/* Modales y checkout con la forma del tema */
+:host([data-theme="moda"]) :is(.btn-modal-cart, .btn-checkout-primary, .btn-account) { border-radius: 0; background: var(--md-accent); color: var(--md-accent-ink); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78rem; }
+:host([data-theme="moda"]) .product-modal-card { border-radius: 0; }
+:host([data-theme="moda"]) .modal-header-info h2 { font-family: var(--mk-font-d); font-weight: 600; }
+
+@media (max-width: 640px) {
+  :host([data-theme="moda"]) .products-grid-modern { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 0.8rem; }
+  :host([data-theme="moda"]) .product-info-modern h3 { font-size: 0.72rem; letter-spacing: 0.08em; }
+  :host([data-theme="moda"]) .btn-add-cart { padding: 0.7rem 0.5rem; font-size: 0.66rem; letter-spacing: 0.08em; }
+  :host([data-theme="moda"]) .btn-details { display: none; }
+}
