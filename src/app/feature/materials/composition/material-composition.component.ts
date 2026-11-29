@@ -1,4 +1,5 @@
-﻿import { Component, OnInit, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -18,7 +19,7 @@ import { map, switchMap } from 'rxjs/operators';
 @Component({
   selector: 'app-material-composition',
   standalone: true,
-  imports: [CommonModule, FormsModule, NumberFormatPipe, ImageManagerComponent, ResalePricingComponent, InfoTipComponent, BarcodeFieldComponent],
+  imports: [CommonModule, FormsModule, NumberFormatPipe, ImageManagerComponent, ResalePricingComponent, InfoTipComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
   templateUrl: './material-composition.component.html',
   styleUrl: './material-composition.component.css'
 })
@@ -50,7 +51,8 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
     stockMax: 100,
     quantityToGenerate: 1,
     categoryId: null as number | null,
-    marketplaceVisible: true
+    marketplaceVisible: true,
+    videoUrl: ''
   };
   
   unitOptions = UNIT_OPTIONS;
@@ -353,6 +355,7 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
       strStatus: 'Active',
       // Reventa: incluye blnMarketplaceVisible (solo aplica si es de reventa)
       ...resaleConfigPayload(this.resaleConfig, { madeToOrder: true }),
+      strVideoUrl: videoUrlPayload(this.newMaterial.videoUrl),
     };
 
     // Solo incluir categoryId si tiene valor
@@ -554,7 +557,8 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
       stockMax: 100,
       quantityToGenerate: 1,
       categoryId: null,
-      marketplaceVisible: true
+      marketplaceVisible: true,
+      videoUrl: ''
     };
     this.resaleConfig = resaleConfigFrom();
     this.storedUnitCost = 0;
@@ -901,7 +905,8 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
           stockMax: data.ingMaxStock,
           quantityToGenerate: data.ingQuantity,
           categoryId: data.categoryId,
-          marketplaceVisible: data.blnMarketplaceVisible !== false
+          marketplaceVisible: data.blnMarketplaceVisible !== false,
+          videoUrl: data.strVideoUrl || ''
         };
         this.resaleConfig = resaleConfigFrom(data);
         this.storedUnitCost = Number(data.fltPrice) || 0;

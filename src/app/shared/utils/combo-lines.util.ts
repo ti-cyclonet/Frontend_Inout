@@ -1,4 +1,5 @@
 import { formatCop } from './currency.util';
+import { customText } from './order-custom';
 
 /**
  * Las ventas y pedidos guardan un combo como las líneas de sus componentes
@@ -33,6 +34,11 @@ export function choicesText(choices: any): string[] {
       .join(', ')}`);
 }
 
+/** Lo escogido ("Proteínas: Pollo") y las condiciones de la prenda ("Talla: M", "Tela: Lino"). */
+function lineOptions(it: any): string[] {
+  return [...choicesText(it?.choices), ...customText(it?.custom)];
+}
+
 const num = (v: any) => Number(v) || 0;
 const lineSubtotal = (it: any) => num(it?.subtotal) || num(it?.total) || num(it?.quantity) * num(it?.unitPrice);
 
@@ -50,7 +56,7 @@ export function groupComboLines(items: any[] | null | undefined): DisplayLine[] 
         subtotal: lineSubtotal(it),
         ...(promo ? { promotionName: promo.name, listPrice: num(it?.listPrice) } : {}),
         ...(num(it?.toManufacture) > 0 ? { toManufacture: num(it.toManufacture) } : {}),
-        ...(choicesText(it?.choices).length ? { options: choicesText(it.choices) } : {}),
+        ...(lineOptions(it).length ? { options: lineOptions(it) } : {}),
       });
       continue;
     }

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Title } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
 import { LEGAL_VERSIONS, LegalDocKey, LegalDocument, buildLegalDocument } from './legal/marketplace-legal';
@@ -27,10 +27,13 @@ import {
 import { MenuExtrasSettingsComponent } from './menu-extras-settings/menu-extras-settings.component';
 import { ProductReviewsComponent } from './product-reviews/product-reviews.component';
 import { ReviewsAdminComponent } from './product-reviews/reviews-admin.component';
+import { OrderCustomSettingsComponent } from './order-custom-settings/order-custom-settings.component';
 import { EMPTY_MENU_EXTRAS, MenuExtras, extraPriceLabel, extraThumb, joinZones, menuExtrasFrom } from './menu-board/menu-extras';
 import { MENU_VARIANTS, MenuBoardComponent, isMenuMode } from './menu-board/menu-board.component';
 import { GRID_THEMES, gridPaletteAttr, gridThemeAttr, isGridMode } from './grid-themes';
 import { ThemePalette, paletteFor, paletteLabel, palettesFor } from './theme-palettes';
+import { ParsedVideo, parseVideoUrl } from '../../shared/utils/product-video';
+import { LineCustom, ORDER_CUSTOM_LIMITS, OrderCustomSettings, customKey, customText, orderCustomFrom } from '../../shared/utils/order-custom';
 import { HomeSector, HomeStore, MarketHomeComponent } from './market-home/market-home.component';
 import { TenantBrandingService } from '../../shared/services/tenant-branding.service';
 import { StoreSchedule, isOpenAt, nextOpeningLabel, showsHours, todayStatus, weeklyHours } from './store-hours';
@@ -46,6 +49,8 @@ interface PlanChoice {
 
 interface Product {
   strId: string;
+  /** Video del producto o material (enlace de YouTube, Vimeo, TikTok o Instagram). */
+  strVideoUrl?: string | null;
   strName: string;
   strDescription: string;
   fltPrice: number;
@@ -146,6 +151,19 @@ interface CartLine {
   extra?: number;
   /** Bono de regalo: valor y para quién (una línea por bono). */
   giftCard?: GiftCardDraft;
+  /** Condiciones de compra de la prenda (talla, medidas, tela, color, indicaciones). */
+  custom?: LineCustom;
+}
+
+/** Lo que va escribiendo el cliente en "Personaliza tu prenda". */
+interface CustomDraft {
+  size: string;
+  measures: Record<string, string>;
+  fabric: string;
+  fabricOther: string;
+  color: string;
+  colorOther: string;
+  notes: string;
 }
 
 /** Grupo de opciones vigente (su lista existe en la carta). */
@@ -170,7 +188,7 @@ interface MarketStats {
 @Component({
   selector: 'app-marketplace',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent],
+  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent],
   templateUrl: './marketplace.component.html',
   styleUrls: ['./marketplace.component.css', './marketplace-store.css', './marketplace-checkout.css', './marketplace-themes.css']
 })
@@ -281,12 +299,14 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   readonly gridThemes = GRID_THEMES;
 
   /** Vitrina general: solo los temas generales (el servidor no acepta los de Minorista). */
-  readonly homeGridThemes = GRID_THEMES.filter((t) => !t.retail);
+  readonly homeGridThemes = GRID_THEMES.filter((t) => !t.retail && !t.fashion);
 
   /** Temas de la tienda: los de Minorista se ofrecen al comercio minorista (o si ya lo usa). */
   get storeGridThemes() {
     const retail = this.businessSector === 'retail' || !!gridPaletteAttr(this.displayMode);
-    return GRID_THEMES.filter((t) => !t.retail || retail);
+    // Moda: para tiendas del sector moda (o si ya lo usa)
+    const fashion = this.businessSector === 'fashion' || this.displayMode === 'grid-moda';
+    return GRID_THEMES.filter((t) => (!t.retail || retail) && (!t.fashion || fashion));
   }
   /** Modo guardado de la tienda: para avisar si el elegido aún no se guarda. */
   savedDisplayMode = 'grid';
@@ -978,6 +998,9 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       this.fulfillment = this.deliveryOptions && !this.deliveryOptions.deliveryEnabled ? 'PICKUP' : 'DELIVERY';
       // Reservas de mesa (comer en el local)
       this.diningInfo = null;
+      // Condiciones de compra por prenda (talla, medidas, tela…): las pide la tienda si las activó
+      this.orderCustom = orderCustomFrom(null);
+      this.http.get<any>(`${this.baseUrl}/marketplace-config/${tenantId}/order-custom`).subscribe({ next: (s) => (this.orderCustom = orderCustomFrom(s)), error: () => {} });
       this.diningPublic.info(tenantId).subscribe({ next: (i) => { this.diningInfo = i?.enabled ? i : null; }, error: () => {} });
       this.products = (productsResponse.data || []).map((product: any) => ({
         ...product,
@@ -1841,8 +1864,34 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     ].filter(Boolean);
   }
 
+  // ── Video del producto (detalle) ──
+
+  /** Video reconocido del producto abierto (null si no tiene o el enlace no es válido). */
+  modalVideo: ParsedVideo | null = null;
+  /** El detalle muestra el video en lugar de las fotos. */
+  modalShowVideo = false;
+  /** Dirección del reproductor: se arma una vez (si cambiara en cada ciclo, el iframe se recargaría). */
+  modalVideoSrc: SafeResourceUrl | null = null;
+  private readonly sanitizer = inject(DomSanitizer);
+
+  /** El producto tiene un video que la tienda puede mostrar (marca "▶ Video" de la tarjeta). */
+  hasVideo(product: Product | null | undefined): boolean {
+    return !!parseVideoUrl(product?.strVideoUrl);
+  }
+
+  showModalVideo(on: boolean): void {
+    this.modalShowVideo = on && !!this.modalVideo;
+    // Solo se confía en la dirección armada desde el id reconocido (product-video.ts), nunca en la URL pegada
+    this.modalVideoSrc = this.modalShowVideo ? this.sanitizer.bypassSecurityTrustResourceUrl(this.modalVideo!.embedUrl) : null;
+    if (this.modalShowVideo) this.stopModalCarousel();
+    else this.startModalCarousel();
+  }
+
   openProductDetails(product: Product): void {
     this.selectedProduct = product;
+    this.modalVideo = parseVideoUrl(product?.strVideoUrl);
+    this.modalShowVideo = false;
+    this.modalVideoSrc = null;
     this.modalImageIndex = 0;
     this.startModalCarousel();
     this.loadProviderInfo(product);
@@ -1851,6 +1900,9 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
 
   closeProductDetails(): void {
     this.stopModalCarousel();
+    this.modalShowVideo = false;
+    this.modalVideoSrc = null;
+    this.modalVideo = null;
     this.selectedProduct = null;
     this.providerInfo = null;
   }
@@ -2060,10 +2112,73 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     this.addLine(product);
   }
 
+  // ── Condiciones de compra por prenda ("Personaliza tu prenda") ──
+
+  /** Configuración de la tienda (GET /marketplace-config/:id/order-custom). */
+  orderCustom: OrderCustomSettings = orderCustomFrom(null);
+  readonly customLimits = ORDER_CUSTOM_LIMITS;
+  /** Ventana abierta: la prenda (con lo escogido antes, si era para armar) y lo que lleva escrito. */
+  customPicker: { product: Product; choices?: LineChoice[]; draft: CustomDraft; error: string } | null = null;
+
+  /** Productos y materiales piden condiciones si la tienda las tiene activas (no combos, kits ni bonos). */
+  private asksCustom(product: Product): boolean {
+    return this.orderCustom.enabled && ['product', 'material', 'material_t'].includes(product.itemType || 'product');
+  }
+
+  private openCustomPicker(product: Product, choices?: LineChoice[]): void {
+    this.customPicker = {
+      product, choices, error: '',
+      draft: { size: '', measures: {}, fabric: '', fabricOther: '', color: '', colorOther: '', notes: '' },
+    };
+  }
+
+  closeCustomPicker(): void {
+    this.customPicker = null;
+  }
+
+  /** Arma lo indicado y agrega la prenda (valida lo mismo que el servidor). */
+  confirmCustom(): void {
+    const p = this.customPicker;
+    if (!p) return;
+    const s = this.orderCustom;
+    const d = p.draft;
+    const custom: LineCustom = {};
+    if (s.sizes.length) {
+      if (d.size) custom.size = d.size;
+      else if (s.sizeRequired) { p.error = 'Elige tu talla.'; return; }
+    }
+    const measures: { label: string; cm: number }[] = [];
+    for (const label of s.measurements) {
+      const raw = String(d.measures[label] ?? '').replace(',', '.').trim();
+      if (!raw) continue;
+      const cm = Math.round(Number(raw) * 10) / 10;
+      if (!Number.isFinite(cm) || cm < this.customLimits.measureMin || cm > this.customLimits.measureMax) {
+        p.error = `La medida "${label}" debe estar entre ${this.customLimits.measureMin} y ${this.customLimits.measureMax} cm.`;
+        return;
+      }
+      measures.push({ label, cm });
+    }
+    if (measures.length) custom.measurements = measures;
+    const fabric = d.fabric === '__otra' ? d.fabricOther.trim() : d.fabric;
+    if (fabric) custom.fabric = fabric.slice(0, this.customLimits.option);
+    const color = d.color === '__otro' ? d.colorOther.trim() : d.color;
+    if (color) custom.color = color.slice(0, this.customLimits.option);
+    const notes = d.notes.trim();
+    if (s.allowNotes && notes) custom.notes = notes.slice(0, this.customLimits.notes);
+    this.customPicker = null;
+    this.addLine(p.product, p.choices, Object.keys(custom).length ? custom : null);
+  }
+
   /** Suma una unidad a la línea del producto con esas opciones (o crea la línea). */
-  private addLine(product: Product, choices?: LineChoice[]): void {
-    const key = this.choicesKey(choices);
-    const existing = this.cart.find((item) => item.product.strId === product.strId && this.choicesKey(item.choices) === key);
+  private addLine(product: Product, choices?: LineChoice[], custom?: LineCustom | null): void {
+    // Primero lo que el cliente quiere de la prenda (talla, medidas, tela…): undefined = aún no se preguntó
+    if (custom === undefined && this.asksCustom(product)) {
+      this.openCustomPicker(product, choices);
+      return;
+    }
+    const key = this.choicesKey(choices) + '#' + customKey(custom);
+    const existing = this.cart.find((item) => item.product.strId === product.strId
+      && this.choicesKey(item.choices) + '#' + customKey(item.custom) === key);
     const available = this.getAvailableStock(product);
     const wanted = this.cartQuantityOf(product.strId) + 1;
     // Los productos "bajo pedido" se fabrican: no se limitan por el stock
@@ -2075,7 +2190,7 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       existing.quantity++;
     } else {
       const extra = this.choicesExtra(choices);
-      this.cart.push({ product, quantity: 1, ...(choices?.length ? { choices } : {}), ...(extra > 0 ? { extra } : {}) });
+      this.cart.push({ product, quantity: 1, ...(choices?.length ? { choices } : {}), ...(extra > 0 ? { extra } : {}), ...(custom ? { custom } : {}) });
     }
     this.refreshSlotsIfScheduled();
     Swal.fire({ icon: 'success', title: 'Agregado', text: `${product.strName} añadido al carrito`, timer: 1200, showConfirmButton: false, position: 'top-end', toast: true });
@@ -2238,9 +2353,13 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
 
   /** ["Proteínas: Pollo, Cerdo"] para mostrar en el carrito. */
   choiceLines(item: CartLine): string[] {
-    return (item.choices || []).map((c) => `${c.group}: ${c.options
-      .map((o, i) => (c.prices?.[i] ? `${o} (${extraPriceLabel(c.prices[i])})` : o))
-      .join(', ')}`);
+    return [
+      ...(item.choices || []).map((c) => `${c.group}: ${c.options
+        .map((o, i) => (c.prices?.[i] ? `${o} (${extraPriceLabel(c.prices[i])})` : o))
+        .join(', ')}`),
+      // Condiciones de la prenda ("Talla: M", "Tela: Lino"…)
+      ...customText(item.custom),
+    ];
   }
 
   /** Precio de la unidad en el carrito: producto + adiciones escogidas. */
@@ -2610,6 +2729,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       // Solo lo escogido: el precio de las adiciones lo pone el servidor desde la carta
       ...(item.choices?.length ? { choices: item.choices.map(({ group, options }) => ({ group, options })) } : {}),
       ...(item.giftCard ? { giftCard: item.giftCard } : {}),
+      // Condiciones de la prenda: las vuelve a validar el servidor con la configuración de la tienda
+      ...(item.custom ? { custom: item.custom } : {}),
     }));
   }
 

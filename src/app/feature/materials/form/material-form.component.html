@@ -281,6 +281,9 @@
             [allowMultiple]="true"
             (imagesChange)="onImagesChange($event)">
           </app-image-manager>
+
+          <!-- Video del material (enlace): se muestra en el detalle de la tienda -->
+          <app-video-url-field formControlName="videoUrl" inputId="materialVideoUrl"></app-video-url-field>
         </div>
 
         <!-- Step 5: Final Review -->

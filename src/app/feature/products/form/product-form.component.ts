@@ -1,3 +1,4 @@
+import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
 import { Component, OnInit, Output, EventEmitter, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -47,7 +48,7 @@ interface ProductComposition {
 @Component({
   selector: 'app-product-form',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, BarcodeFieldComponent],
+  imports: [InfoTipComponent, CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
   templateUrl: './product-form.component.html',
   styleUrls: ['./product-form.component.css']
 })
@@ -183,6 +184,8 @@ export class ProductFormComponent implements OnInit {
       strLocation: ['', Validators.required],
       categoryId: [null, Validators.required],
       marketplaceVisible: [true],
+      // Video del producto: enlace de YouTube, Vimeo, TikTok o Instagram
+      videoUrl: [''],
       // Fabricación bajo pedido: se puede pedir sin stock
       madeToOrder: [false],
       // Minutos de fabricación (antes en horas)
@@ -228,6 +231,7 @@ export class ProductFormComponent implements OnInit {
       strLocation: this.productData.strLocation,
       categoryId: this.productData.intCategoryId,
       marketplaceVisible: this.productData.blnMarketplaceVisible !== false,
+      videoUrl: this.productData.strVideoUrl || '',
       madeToOrder: !!this.productData.blnMadeToOrder,
       productionLeadMinutes: this.productData.intProductionLeadMinutes
         ?? (this.productData.intProductionLeadHours != null ? Number(this.productData.intProductionLeadHours) * 60 : null),
@@ -840,6 +844,7 @@ export class ProductFormComponent implements OnInit {
       images: this.productImages,
       categoryId: +formData.categoryId,
       blnMarketplaceVisible: formData.marketplaceVisible !== false,
+      strVideoUrl: videoUrlPayload(formData.videoUrl),
       blnMadeToOrder: !!formData.madeToOrder,
       jsonChoiceGroups: this.choiceGroups.map((g) => ({ block: g.block, min: Number(g.min), max: Number(g.max) })),
       fltMarginPercent: marginPayload(this.marginMode, this.customMargin),

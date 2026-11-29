@@ -42,6 +42,11 @@ export const THEME_PALETTES: Record<string, ThemePalette[]> = {
     { value: 'coral', label: 'Coral', swatch: ['#fff8f4', '#f97316'] },
     { value: 'cielo', label: 'Cielo', swatch: ['#f4f9fd', '#0284c7'] },
   ],
+  'grid-moda': [
+    { value: 'perla', label: 'Perla y negro', swatch: ['#faf8f5', '#111111'] },
+    { value: 'rosa', label: 'Rosa empolvado', swatch: ['#fbf3f2', '#b4536a'] },
+    { value: 'salvia', label: 'Salvia', swatch: ['#f3f5f0', '#4f6b55'] },
+  ],
   'grid-chic': [
     { value: 'terracota', label: 'Terracota', swatch: ['#faf6ef', '#9a3f1c'] },
     { value: 'oliva', label: 'Oliva', swatch: ['#f7f6ef', '#556b2f'] },

@@ -1,3 +1,4 @@
+import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
 import { Component, OnInit, Input, Output, EventEmitter, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ import { BarcodesService } from '../../../shared/services/barcodes.service';
 @Component({
   selector: 'app-material-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, ResalePricingComponent, MaterialLotsComponent, BarcodeFieldComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, ResalePricingComponent, MaterialLotsComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
   templateUrl: './material-form.component.html',
   styleUrls: ['./material-form.component.css']
 })
@@ -152,6 +153,8 @@ export class MaterialFormComponent implements OnInit, OnChanges {
       currentStock: [0, [Validators.min(0)]],
       ubicacion: ['', Validators.required],
       marketplaceVisible: [true],
+      // Video del material: enlace de YouTube, Vimeo, TikTok o Instagram
+      videoUrl: [''],
 
       // Step 3: Status
       status: ['active', Validators.required]
@@ -252,7 +255,8 @@ export class MaterialFormComponent implements OnInit, OnChanges {
             currentStock: material.ingQuantity || material.currentStock,
             ubicacion: material.strLocation || material.ubicacion,
             status: material.strStatus || material.status,
-            marketplaceVisible: material.blnMarketplaceVisible !== false
+            marketplaceVisible: material.blnMarketplaceVisible !== false,
+            videoUrl: material.strVideoUrl || ''
           });
           this.resaleConfig = resaleConfigFrom(material);
           
@@ -358,6 +362,7 @@ export class MaterialFormComponent implements OnInit, OnChanges {
         strStatus: formData.status,
         // Reventa: incluye blnMarketplaceVisible (solo aplica a materiales de reventa)
         ...resaleConfigPayload(this.resaleConfig),
+        strVideoUrl: videoUrlPayload(formData.videoUrl),
         images: imagesToSend
       };
 
