@@ -428,6 +428,8 @@
               <app-menu-extras-settings [tenantId]="tenantId"></app-menu-extras-settings>
               <!-- Opiniones de clientes: activarlas, revisarlas, publicarlas y responderlas -->
               <app-reviews-admin></app-reviews-admin>
+              <!-- Condiciones de compra por prenda: para tiendas de moda (o si ya las activó) -->
+              <app-order-custom-settings *ngIf="businessSector === 'fashion' || orderCustom.enabled" [tenantId]="tenantId" (saved)="orderCustom = $event"></app-order-custom-settings>
             </div>
 
             <!-- Display Mode Selector -->
@@ -558,6 +560,8 @@
                 <img *ngIf="product.image && !hasImageError(product.strId)" [src]="product.image" [alt]="product.strName" (error)="onImageError($event, product)">
                 <div *ngIf="!product.image || hasImageError(product.strId)" class="placeholder-modern">📦</div>
                 <div class="product-badge" *ngIf="product.sales && featuredProducts.includes(product)">⭐ Más vendido</div>
+                <!-- Tiene video: se ve en el detalle -->
+                <span class="mk-video-badge" *ngIf="hasVideo(product)" aria-label="Tiene video">▶ Video</span>
               </div>
 
               <div class="product-info-modern">
@@ -622,7 +626,16 @@
     <div class="modal-content-grid">
       <!-- Imagen del Producto -->
       <div class="modal-image-section">
-        <div class="modal-product-image" (mouseenter)="stopModalCarousel()" (mouseleave)="startModalCarousel()"
+        <!-- Video del producto: se alterna con las fotos -->
+        <div class="modal-media-switch" *ngIf="modalVideo" role="tablist" aria-label="Fotos o video">
+          <button type="button" role="tab" [class.active]="!modalShowVideo" [attr.aria-selected]="!modalShowVideo" (click)="showModalVideo(false)">Fotos</button>
+          <button type="button" role="tab" [class.active]="modalShowVideo" [attr.aria-selected]="modalShowVideo" (click)="showModalVideo(true)">▶ Video <small>{{ modalVideo.label }}</small></button>
+        </div>
+        <div class="modal-video" *ngIf="modalShowVideo && modalVideoSrc" [class.vertical]="modalVideo?.vertical">
+          <iframe [src]="modalVideoSrc" [title]="'Video de ' + selectedProduct.strName" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        </div>
+        <div class="modal-product-image" [hidden]="modalShowVideo" (mouseenter)="stopModalCarousel()" (mouseleave)="startModalCarousel()"
              (touchstart)="onModalTouchStart($event)" (touchend)="onModalTouchEnd($event)">
           <ng-container *ngIf="modalImages.length; else noModalImage">
             <div class="modal-gallery-track" [style.transform]="'translateX(' + (-modalImageIndex * 100) + '%)'">
@@ -640,7 +653,7 @@
           </ng-container>
           <ng-template #noModalImage><div class="modal-placeholder">📦</div></ng-template>
         </div>
-        <div class="modal-gallery-thumbs" *ngIf="modalImages.length > 1">
+        <div class="modal-gallery-thumbs" *ngIf="modalImages.length > 1 && !modalShowVideo">
           <button type="button" *ngFor="let src of modalImages; let i = index; trackBy: trackByIndex" [class.active]="i === modalImageIndex"
                   (click)="goModalImage(i)" [attr.aria-label]="'Ver foto ' + (i + 1)">
             <img [src]="src" alt="">
@@ -732,6 +745,68 @@
   </div>
 </div>
 
+<!-- Personaliza tu prenda: condiciones de compra (talla, medidas, tela, color, indicaciones) -->
+<div class="product-modal-overlay choice-overlay" *ngIf="customPicker as cp" (click)="closeCustomPicker()">
+  <div class="checkout-modal choice-modal custom-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Personaliza ' + cp.product.strName" (click)="$event.stopPropagation()">
+    <button class="modal-close" type="button" (click)="closeCustomPicker()" aria-label="Cerrar">&times;</button>
+    <p class="mk-eyebrow mk-eyebrow--dark">Personaliza tu prenda</p>
+    <h3 class="choice-title">{{ cp.product.strName }}</h3>
+    <p class="custom-hint">Cuéntale a la tienda cómo la quieres. La tienda te confirma antes de prepararla.</p>
+
+    <!-- Talla -->
+    <fieldset class="choice-group" *ngIf="orderCustom.sizes.length">
+      <legend>Talla <span class="choice-rule" [class.ok]="!!cp.draft.size || !orderCustom.sizeRequired">{{ orderCustom.sizeRequired ? 'Obligatoria' : 'Opcional' }}</span></legend>
+      <div class="custom-chips">
+        <button type="button" *ngFor="let s of orderCustom.sizes" [class.active]="cp.draft.size === s" [attr.aria-pressed]="cp.draft.size === s"
+                (click)="cp.draft.size = cp.draft.size === s ? '' : s; cp.error = ''">{{ s }}</button>
+      </div>
+    </fieldset>
+
+    <!-- Medidas en cm -->
+    <fieldset class="choice-group" *ngIf="orderCustom.measurements.length">
+      <legend>Medidas <span class="choice-rule ok">Opcional · en cm</span></legend>
+      <div class="custom-measures">
+        <label *ngFor="let m of orderCustom.measurements">
+          <span>{{ m }}</span>
+          <input type="number" inputmode="decimal" [min]="customLimits.measureMin" [max]="customLimits.measureMax" step="0.5" placeholder="cm"
+                 [(ngModel)]="cp.draft.measures[m]" [ngModelOptions]="{standalone: true}" (input)="cp.error = ''">
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Tela -->
+    <fieldset class="choice-group" *ngIf="orderCustom.fabrics.length || orderCustom.allowOther">
+      <legend>Tela <span class="choice-rule ok">Opcional</span></legend>
+      <div class="custom-chips">
+        <button type="button" *ngFor="let f of orderCustom.fabrics" [class.active]="cp.draft.fabric === f" (click)="cp.draft.fabric = cp.draft.fabric === f ? '' : f">{{ f }}</button>
+        <button type="button" *ngIf="orderCustom.allowOther" [class.active]="cp.draft.fabric === '__otra'" (click)="cp.draft.fabric = cp.draft.fabric === '__otra' ? '' : '__otra'">Otra</button>
+      </div>
+      <input *ngIf="cp.draft.fabric === '__otra'" class="custom-other" type="text" [maxlength]="customLimits.option" placeholder="¿Qué tela?"
+             [(ngModel)]="cp.draft.fabricOther" [ngModelOptions]="{standalone: true}">
+    </fieldset>
+
+    <!-- Color -->
+    <fieldset class="choice-group" *ngIf="orderCustom.colors.length || orderCustom.allowOther">
+      <legend>Color <span class="choice-rule ok">Opcional</span></legend>
+      <div class="custom-chips">
+        <button type="button" *ngFor="let k of orderCustom.colors" [class.active]="cp.draft.color === k" (click)="cp.draft.color = cp.draft.color === k ? '' : k">{{ k }}</button>
+        <button type="button" *ngIf="orderCustom.allowOther" [class.active]="cp.draft.color === '__otro'" (click)="cp.draft.color = cp.draft.color === '__otro' ? '' : '__otro'">Otro</button>
+      </div>
+      <input *ngIf="cp.draft.color === '__otro'" class="custom-other" type="text" [maxlength]="customLimits.option" placeholder="¿Qué color?"
+             [(ngModel)]="cp.draft.colorOther" [ngModelOptions]="{standalone: true}">
+    </fieldset>
+
+    <!-- Indicaciones -->
+    <fieldset class="choice-group" *ngIf="orderCustom.allowNotes">
+      <legend>Indicaciones <span class="choice-rule ok">Opcional · {{ cp.draft.notes.length }}/{{ customLimits.notes }}</span></legend>
+      <textarea class="custom-other" rows="3" [maxlength]="customLimits.notes" placeholder="Ej.: manga 3/4, un poco más largo, sin bolsillos…"
+                [(ngModel)]="cp.draft.notes" [ngModelOptions]="{standalone: true}"></textarea>
+    </fieldset>
+
+    <p class="custom-error" *ngIf="cp.error" role="alert">{{ cp.error }}</p>
+    <button type="button" class="btn-checkout-primary choice-confirm" (click)="confirmCustom()">Agregar al carrito</button>
+  </div>
+</div>
 <!-- Arma tu producto: el cliente marca sus opciones de las listas de la carta -->
 <div class="product-modal-overlay choice-overlay" *ngIf="choicePicker as p" (click)="closeChoicePicker()">
   <div class="checkout-modal choice-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Arma tu ' + p.product.strName" (click)="$event.stopPropagation()">

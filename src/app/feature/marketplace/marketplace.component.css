@@ -273,6 +273,8 @@
 .sw-grid-rosa { background: linear-gradient(135deg, #fff 0 45%, #db2777 45% 75%, #f472b6 75%); border: 1px solid #f5d0e3; }
 .sw-grid-rojo { background: linear-gradient(135deg, #fff 0 45%, #dc2626 45% 75%, #f87171 75%); border: 1px solid #f6d4d4; }
 .sw-grid-azul { background: linear-gradient(135deg, #fff 0 45%, #2563eb 45% 75%, #60a5fa 75%); border: 1px solid #d3e1f7; }
+/* Moda: foto alta (3:4) en marfil con la franja negra del botón */
+.sw-grid-moda { background: linear-gradient(180deg, #e9e3da 0 70%, #111 70% 82%, #faf8f5 82%); border: 1px solid #e5e0d8; }
 
 /* Colores del tema (theme-palettes.ts) */
 .theme-palettes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.75rem; }
@@ -352,3 +354,44 @@
 .home-featured-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; margin-top: 0.5rem; }
 .home-featured-fields label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; font-weight: 600; }
 .home-featured-fields input { width: 130px; padding: 0.4rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; }
+
+/* ─── Video del producto (detalle y marca de la tarjeta) ─── */
+.modal-media-switch { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; }
+.modal-media-switch button { border: 1px solid var(--mk-border, #e5e7eb); background: var(--mk-surface, #fff); color: var(--mk-text, #111); border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.modal-media-switch button small { font-weight: 400; color: var(--mk-muted, #6b7280); margin-left: 0.2rem; }
+.modal-media-switch button.active { background: var(--mk-text, #111); border-color: var(--mk-text, #111); color: #fff; }
+.modal-media-switch button.active small { color: rgba(255, 255, 255, 0.75); }
+.modal-video { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; }
+.modal-video.vertical { aspect-ratio: 9 / 16; max-height: 70vh; width: auto; margin: 0 auto; }
+.modal-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mk-video-badge {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; padding: 0.2rem 0.55rem; border-radius: 999px;
+  background: rgba(17, 17, 17, 0.78); color: #fff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; pointer-events: none;
+}
+:host([data-theme="moda"]) .mk-video-badge,
+:host([data-theme="moda"]) .modal-media-switch button,
+:host([data-theme="moda"]) .modal-video { border-radius: 0; }
+
+/* ─── Personaliza tu prenda (condiciones de compra) ─── */
+.custom-modal { max-height: 90vh; overflow-y: auto; }
+.custom-hint { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--mk-muted, #6b7280); }
+.custom-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.custom-chips button {
+  min-width: 2.6rem; padding: 0.45rem 0.8rem; border: 1px solid var(--mk-border, #d1d5db); border-radius: 999px;
+  background: var(--mk-surface, #fff); color: var(--mk-text, #111); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.custom-chips button:hover { border-color: var(--mk-text, #111); }
+.custom-chips button.active { background: var(--mk-text, #111); border-color: var(--mk-text, #111); color: #fff; }
+.custom-measures { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.5rem; }
+.custom-measures label { display: flex; flex-direction: column; gap: 0.2rem; margin: 0; font-size: 0.78rem; color: var(--mk-muted, #6b7280); font-weight: 600; }
+.custom-measures input, .custom-other {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--mk-border, #d1d5db); border-radius: 10px; padding: 0.5rem 0.6rem;
+  font: inherit; font-size: 0.9rem; color: var(--mk-text, #111); background: var(--mk-surface, #fff);
+}
+.custom-other { margin-top: 0.5rem; resize: vertical; }
+.custom-measures input:focus, .custom-other:focus { outline: none; border-color: var(--mk-text, #111); }
+.custom-error { margin: 0.5rem 0 0; color: #b91c1c; font-size: 0.85rem; font-weight: 600; }
+:host([data-theme="moda"]) .custom-chips button,
+:host([data-theme="moda"]) .custom-measures input,
+:host([data-theme="moda"]) .custom-other { border-radius: 0; }
+:host([data-theme="moda"]) .custom-chips button.active { background: var(--md-accent); border-color: var(--md-accent); }

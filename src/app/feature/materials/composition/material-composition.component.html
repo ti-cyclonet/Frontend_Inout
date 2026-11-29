@@ -566,6 +566,8 @@
                       (imagesChange)="onImagesChange($event)"
                     >
                     </app-image-manager>
+                    <!-- Video del material (enlace): se muestra en el detalle de la tienda -->
+                    <app-video-url-field [(ngModel)]="newMaterial.videoUrl" name="compositeVideoUrl" inputId="compositeVideoUrl"></app-video-url-field>
                   </div>
                 </div>
               </div>
