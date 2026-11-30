@@ -454,7 +454,7 @@
                         (click)="isGridMode() || setDisplayMode('grid')">
                   <i class="bi bi-grid-3x3-gap"></i> Tarjetas (Grid)
                 </button>
-                <button class="btn btn-sm" *ngIf="setupProfile.menuDisplay || isMenuMode()"
+                <button class="btn btn-sm" *ngIf="setupProfile.menuDisplay"
                         [class.btn-primary]="isMenuMode()"
                         [class.btn-outline-secondary]="!isMenuMode()"
                         (click)="isMenuMode() || setDisplayMode('menu')">
