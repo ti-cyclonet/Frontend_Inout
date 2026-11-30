@@ -68,6 +68,14 @@
       <small class="text-muted d-block pb-2" *ngIf="!permissions.isAdmin">Solo un administrador puede cambiarlas.</small>
     </div>
 
+    <!-- Taller enlazado: la tienda le pide al taller automáticamente (otro negocio de InOut) -->
+    <div class="inner-container">
+      <h3 class="card-title mb-0">Taller enlazado</h3>
+    </div>
+    <div class="inner-container">
+      <app-supplier-link-settings [isAdmin]="permissions.isAdmin"></app-supplier-link-settings>
+    </div>
+
     <!-- Datos de facturación: con qué datos le factura CycloNet al negocio (viven en Authoriza) -->
     <div class="inner-container">
       <h3 class="card-title mb-0">Datos de facturación</h3>

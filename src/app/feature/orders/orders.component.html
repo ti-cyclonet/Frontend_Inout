@@ -180,6 +180,18 @@
       </div>
 
       <div class="detail-body">
+        <!-- Taller enlazado: estado del pedido en el taller (tienda) o tienda que lo pidió (taller) -->
+        <div class="detail-supplier" *ngIf="supplierRefs(selectedOrder).length || $any(selectedOrder).linkedStore">
+          <div *ngFor="let s of supplierRefs(selectedOrder)" class="detail-supplier-row" [class.cancelled]="s.status === 'CANCELLED'">
+            <strong>🧵 {{ s.workshopName }}</strong> · pedido {{ s.orderCode }} · {{ supplierStatusText(s) }}
+            <small *ngIf="s.status === 'CANCELLED' && s.cancellationReason">Motivo: {{ s.cancellationReason }}</small>
+            <small *ngIf="!s.received && s.status !== 'CANCELLED'">Cuando el taller lo entregue, el stock entra solo y este pedido pasa a Listo.</small>
+          </div>
+          <div *ngIf="$any(selectedOrder).linkedStore as ls" class="detail-supplier-row">
+            <strong>🏪 Pedido de la tienda enlazada {{ ls.storeName }}</strong> · su pedido {{ ls.orderCode }}
+            <small>Al marcarlo Entregado, la tienda recibe el stock y su pedido pasa a Listo.</small>
+          </div>
+        </div>
         <!-- Client & Date Info -->
         <div class="detail-info-row">
           <div class="detail-info-item">
