@@ -263,11 +263,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   }
 
   get setupSections(): SetupSection[] {
-    return storeSetupSections(this.businessSector, {
-      menuMode: this.isMenuMode(),
-      menuExtras: !!this.menuExtras?.blocks?.length,
-      orderCustom: !!this.orderCustom?.enabled,
-    });
+    // La carta y el modo menú son solo de restaurantes (store-setup-profile.ts)
+    return storeSetupSections(this.businessSector, { orderCustom: !!this.orderCustom?.enabled });
   }
 
   // ── Colecciones por temporada ──
@@ -1138,6 +1135,9 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       if (storeName) this.titleService.setTitle(storeName);
 
       this.customizeMarketplaceBySector(businessSector);
+      // Modo menú guardado en una tienda que no es restaurante: se ve en tarjetas.
+      // En el panel queda "Tarjetas" sin guardar, para que el aviso pida guardarlo.
+      if (!this.setupProfile.menuDisplay && this.isMenuMode()) this.displayMode = 'grid';
       await this.aplicarEstadisticas(this.products);
 
       this.calculateStats();
@@ -1604,7 +1604,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
 
   /** La tienda pública se muestra como menú de restaurante (vista completa). */
   get showMenuBoard(): boolean {
-    return this.isMenuMode() && !this.isAdminMode && this.tenantId !== 'home';
+    // El menú (carta) es solo de restaurantes: las demás tiendas se ven en tarjetas
+    return this.isMenuMode() && this.setupProfile.menuDisplay && !this.isAdminMode && this.tenantId !== 'home';
   }
 
   /** Cantidades para el menú: se recalcula solo cuando cambia el carrito. */
