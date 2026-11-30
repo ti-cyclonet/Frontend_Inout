@@ -58,10 +58,14 @@ export function storeSetupProfile(sector: string | null | undefined): StoreSetup
   return PROFILES[(sector || '').trim().toLowerCase()] || GENERAL;
 }
 
-/** Lo que el negocio ya usa aunque no sea de su sector (no se le esconde). */
+/**
+ * Lo que el negocio ya usa aunque no sea de su sector (no se le esconde).
+ * La carta (menuExtras) solo cuenta si la tienda está en modo menú: tener
+ * bloques guardados de antes no basta (una tienda de moda en tarjetas no
+ * debe ver "Información de la carta").
+ */
 export interface SetupInUse {
   menuMode?: boolean;
-  menuExtras?: boolean;
   orderCustom?: boolean;
 }
 
@@ -72,7 +76,7 @@ export interface SetupInUse {
 export function storeSetupSections(sector: string | null | undefined, inUse: SetupInUse = {}): SetupSection[] {
   const own = storeSetupProfile(sector).sections;
   const extra: SetupSection[] = [];
-  if ((inUse.menuMode || inUse.menuExtras) && !own.includes('menuExtras')) extra.push('menuExtras');
+  if (inUse.menuMode && !own.includes('menuExtras')) extra.push('menuExtras');
   if (inUse.orderCustom && !own.includes('orderCustom')) extra.push('orderCustom');
   if (!extra.length) return own;
   const at = own.indexOf('display') + 1;

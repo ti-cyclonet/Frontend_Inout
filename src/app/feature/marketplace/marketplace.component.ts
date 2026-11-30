@@ -263,9 +263,9 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   }
 
   get setupSections(): SetupSection[] {
+    // La carta es de restaurantes: a otro sector solo se le muestra si su tienda está en modo menú
     return storeSetupSections(this.businessSector, {
       menuMode: this.isMenuMode(),
-      menuExtras: !!this.menuExtras?.blocks?.length,
       orderCustom: !!this.orderCustom?.enabled,
     });
   }
