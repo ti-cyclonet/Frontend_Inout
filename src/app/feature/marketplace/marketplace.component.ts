@@ -28,6 +28,8 @@ import { MenuExtrasSettingsComponent } from './menu-extras-settings/menu-extras-
 import { ProductReviewsComponent } from './product-reviews/product-reviews.component';
 import { ReviewsAdminComponent } from './product-reviews/reviews-admin.component';
 import { OrderCustomSettingsComponent } from './order-custom-settings/order-custom-settings.component';
+import { CollectionsSettingsComponent } from './collections-settings/collections-settings.component';
+import { SetupSection, StoreSetupProfile, storeSetupProfile, storeSetupSections } from './store-setup-profile';
 import { EMPTY_MENU_EXTRAS, MenuExtras, extraPriceLabel, extraThumb, joinZones, menuExtrasFrom } from './menu-board/menu-extras';
 import { MENU_VARIANTS, MenuBoardComponent, isMenuMode } from './menu-board/menu-board.component';
 import { GRID_THEMES, gridPaletteAttr, gridThemeAttr, isGridMode } from './grid-themes';
@@ -47,8 +49,22 @@ interface PlanChoice {
   note?: string;
 }
 
+/** Colección por temporada vigente o próxima de la tienda (GET collections/store/:tenantId). */
+interface StoreCollection {
+  id: string;
+  name: string;
+  description: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: 'UPCOMING' | 'ACTIVE';
+  isNew: boolean;
+  showBanner: boolean;
+}
+
 interface Product {
   strId: string;
+  /** Colección por temporada del producto (la API solo manda las vigentes). */
+  collection?: { id: string; name: string } | null;
   /** Video del producto o material (enlace de YouTube, Vimeo, TikTok o Instagram). */
   strVideoUrl?: string | null;
   strName: string;
@@ -188,7 +204,7 @@ interface MarketStats {
 @Component({
   selector: 'app-marketplace',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent],
+  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent, CollectionsSettingsComponent],
   templateUrl: './marketplace.component.html',
   styleUrls: ['./marketplace.component.css', './marketplace-store.css', './marketplace-checkout.css', './marketplace-themes.css']
 })
@@ -240,6 +256,45 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     manufacturing:{ title: 'Fabricación a la medida',              subtitle: 'Productos hechos según tu pedido.',              emoji: '🏭' },
     general:      { title: 'Compra fácil y seguro',                subtitle: 'Descubre nuestros productos y recíbelos donde estés.', emoji: '🛍️' },
   };
+
+  /** "Configura tu tienda": título, intro y secciones según el tipo de negocio. */
+  get setupProfile(): StoreSetupProfile {
+    return storeSetupProfile(this.businessSector);
+  }
+
+  get setupSections(): SetupSection[] {
+    return storeSetupSections(this.businessSector, {
+      menuMode: this.isMenuMode(),
+      menuExtras: !!this.menuExtras?.blocks?.length,
+      orderCustom: !!this.orderCustom?.enabled,
+    });
+  }
+
+  // ── Colecciones por temporada ──
+
+  /** Colecciones vigentes y próximas de la tienda. */
+  storeCollections: StoreCollection[] = [];
+
+  /** Aviso de la tienda: la colección nueva vigente o, si no hay, la próxima. */
+  get collectionBanner(): { kind: 'new' | 'soon'; c: StoreCollection } | null {
+    const announced = this.storeCollections.filter((c) => c.showBanner);
+    const fresh = announced.find((c) => c.status === 'ACTIVE' && c.isNew && this.products.some((p) => p.collection?.id === c.id));
+    if (fresh) return { kind: 'new', c: fresh };
+    const soon = announced.find((c) => c.status === 'UPCOMING');
+    return soon ? { kind: 'soon', c: soon } : null;
+  }
+
+  /** "llega el 15 de diciembre". */
+  collectionDate(iso: string | null): string {
+    return iso ? new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' }) : '';
+  }
+
+  /** Filtra la tienda a una colección y baja a los productos. */
+  showCollection(id: string): void {
+    this.selectedCategory = 'col:' + id;
+    this.onCategoryChange();
+    this.scrollToProducts();
+  }
 
   /** Datos del banner promocional según el sector del negocio. */
   get sectorBanner(): { title: string; subtitle: string; emoji: string } {
@@ -1002,6 +1057,9 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       this.orderCustom = orderCustomFrom(null);
       this.http.get<any>(`${this.baseUrl}/marketplace-config/${tenantId}/order-custom`).subscribe({ next: (s) => (this.orderCustom = orderCustomFrom(s)), error: () => {} });
       this.diningPublic.info(tenantId).subscribe({ next: (i) => { this.diningInfo = i?.enabled ? i : null; }, error: () => {} });
+      // Colecciones por temporada (aviso "Nueva colección" / "Próximamente" y filtros)
+      this.storeCollections = [];
+      this.http.get<StoreCollection[]>(`${this.baseUrl}/collections/store/${tenantId}`).subscribe({ next: (cs) => (this.storeCollections = cs || []), error: () => {} });
       this.products = (productsResponse.data || []).map((product: any) => ({
         ...product,
         itemType: 'product',
@@ -1309,7 +1367,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       const matchesSearch = (product.strName || '').toLowerCase().includes(term) ||
                            (product.strDescription || '').toLowerCase().includes(term);
       const matchesCategory = this.selectedCategory === 'all'
-        || (this.selectedCategory === 'promos' ? this.isOffer(product) : this.categoryOf(product) === this.selectedCategory);
+        || (this.selectedCategory.startsWith('col:') ? product.collection?.id === this.selectedCategory.slice(4)
+          : this.selectedCategory === 'promos' ? this.isOffer(product) : this.categoryOf(product) === this.selectedCategory);
       return matchesSearch && matchesCategory;
     });
     this.sortProducts();
@@ -1695,8 +1754,13 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   /** Categorías + "Ofertas" (combos y productos en promoción) de segunda, cuando las hay. */
   getVisibleCategories(): Array<{value: string, label: string}> {
     const base = this.baseCategories();
-    if (this.tenantId === 'home' || !this.hasOffers) return base;
-    return [base[0], { value: 'promos', label: '🔥 Ofertas' }, ...base.slice(1)];
+    if (this.tenantId === 'home') return base;
+    // Colecciones vigentes que tienen productos: un filtro cada una, después de "Todas"
+    const collections = this.storeCollections
+      .filter((c) => c.status === 'ACTIVE' && this.products.some((p) => p.collection?.id === c.id))
+      .map((c) => ({ value: 'col:' + c.id, label: c.isNew ? `✨ ${c.name}` : c.name }));
+    const offers = this.hasOffers ? [{ value: 'promos', label: '🔥 Ofertas' }] : [];
+    return [base[0], ...collections, ...offers, ...base.slice(1)];
   }
 
   // ── Combos y promociones ──

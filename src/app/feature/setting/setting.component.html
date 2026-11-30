@@ -1,10 +1,22 @@
 <div class="floating-container io-form">
   <div class="outer-container">
-    <!-- Identidad del negocio: logo para documentos y MarketPlace -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Identidad del negocio</h3>
+    <!-- Configuración en acordeón: una sección abierta a la vez (setting.component.ts: openSection) -->
+    <div class="cfg-head">
+      <h1 class="cfg-page-title">Configuración</h1>
+      <button type="button" class="cfg-collapse-all" *ngIf="openSection" (click)="openSection = null">Contraer</button>
     </div>
-    <div class="inner-container">
+
+    <!-- Identidad del negocio -->
+    <section class="cfg-section" [class.is-open]="isOpen('identidad')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('identidad')" [attr.aria-expanded]="isOpen('identidad')" aria-controls="cfg-identidad">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#image" /></svg>
+          <span class="cfg-title">Identidad del negocio</span>
+          <small class="cfg-summary">{{ sectionSummary('identidad') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-identidad" role="region" [attr.aria-label]="'Identidad del negocio'" *ngIf="isOpen('identidad')">
       <div class="d-flex align-items-center gap-3 flex-wrap py-2">
         <div class="logo-preview" [class.logo-preview-empty]="!branding?.logoWebUrl">
           <img *ngIf="branding?.logoWebUrl" [src]="branding?.logoWebUrl" alt="Logo del negocio" />
@@ -37,13 +49,21 @@
             [disabled]="savingNote || receiptNote.trim() === (branding?.receiptNote || '')">{{ savingNote ? 'Guardando…' : 'Guardar nota' }}</button>
         </div>
       </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- Funciones de mi negocio: módulos según el tipo de negocio -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Funciones de mi negocio</h3>
-    </div>
-    <div class="inner-container" *ngIf="modules">
+    <!-- Funciones de mi negocio -->
+    <section class="cfg-section" [class.is-open]="isOpen('funciones')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('funciones')" [attr.aria-expanded]="isOpen('funciones')" aria-controls="cfg-funciones">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#toggles" /></svg>
+          <span class="cfg-title">Funciones de mi negocio</span>
+          <small class="cfg-summary">{{ sectionSummary('funciones') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-funciones" role="region" [attr.aria-label]="'Funciones de mi negocio'" *ngIf="isOpen('funciones')">
+      <ng-container *ngIf="modules; else cfgLoading">
       <p class="bm-intro">
         Tu negocio es de tipo <strong>{{ modules.sectorLabel }}</strong>. Activa lo que usas: lo que apagues deja de verse en el menú y en las ventas, y tus datos se conservan.
         <app-info-tip>El tipo de negocio viene de tu contrato con CycloNet. Si no corresponde, escríbenos para cambiarlo.</app-info-tip>
@@ -66,37 +86,66 @@
         </div>
       </div>
       <small class="text-muted d-block pb-2" *ngIf="!permissions.isAdmin">Solo un administrador puede cambiarlas.</small>
-    </div>
+      </ng-container>
+      </div>
+    </section>
 
-    <!-- Taller enlazado: la tienda le pide al taller automáticamente (otro negocio de InOut) -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Taller enlazado</h3>
-    </div>
-    <div class="inner-container">
+    <!-- Taller enlazado -->
+    <section class="cfg-section" [class.is-open]="isOpen('taller')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('taller')" [attr.aria-expanded]="isOpen('taller')" aria-controls="cfg-taller">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#scissors" /></svg>
+          <span class="cfg-title">Taller enlazado</span>
+          <small class="cfg-summary">{{ sectionSummary('taller') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-taller" role="region" [attr.aria-label]="'Taller enlazado'" *ngIf="isOpen('taller')">
       <app-supplier-link-settings [isAdmin]="permissions.isAdmin"></app-supplier-link-settings>
-    </div>
+      </div>
+    </section>
 
-    <!-- Datos de facturación: con qué datos le factura CycloNet al negocio (viven en Authoriza) -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Datos de facturación</h3>
-    </div>
-    <div class="inner-container">
+    <!-- Datos de facturación -->
+    <section class="cfg-section" [class.is-open]="isOpen('facturacion')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('facturacion')" [attr.aria-expanded]="isOpen('facturacion')" aria-controls="cfg-facturacion">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#receipt" /></svg>
+          <span class="cfg-title">Datos de facturación</span>
+          <small class="cfg-summary">{{ sectionSummary('facturacion') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-facturacion" role="region" [attr.aria-label]="'Datos de facturación'" *ngIf="isOpen('facturacion')">
       <app-billing-profile-settings [isAdmin]="permissions.isAdmin"></app-billing-profile-settings>
-    </div>
+      </div>
+    </section>
 
-    <!-- Facturación electrónica DIAN: complemento opcional del contrato -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Facturación electrónica</h3>
-    </div>
-    <div class="inner-container">
+    <!-- Facturación electrónica -->
+    <section class="cfg-section" [class.is-open]="isOpen('einvoicing')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('einvoicing')" [attr.aria-expanded]="isOpen('einvoicing')" aria-controls="cfg-einvoicing">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#file-earmark-check" /></svg>
+          <span class="cfg-title">Facturación electrónica</span>
+          <small class="cfg-summary">{{ sectionSummary('einvoicing') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-einvoicing" role="region" [attr.aria-label]="'Facturación electrónica'" *ngIf="isOpen('einvoicing')">
       <app-einvoicing-settings [isAdmin]="permissions.isAdmin"></app-einvoicing-settings>
-    </div>
+      </div>
+    </section>
 
-    <!-- Preferencias de interfaz -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Preferencias</h3>
-    </div>
-    <div class="inner-container">
+    <!-- Preferencias -->
+    <section class="cfg-section" [class.is-open]="isOpen('preferencias')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('preferencias')" [attr.aria-expanded]="isOpen('preferencias')" aria-controls="cfg-preferencias">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#sliders2" /></svg>
+          <span class="cfg-title">Preferencias</span>
+          <small class="cfg-summary">{{ sectionSummary('preferencias') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-preferencias" role="region" [attr.aria-label]="'Preferencias'" *ngIf="isOpen('preferencias')">
       <div class="d-flex justify-content-between align-items-center py-2">
         <div>
           <div class="fw-semibold">Botón flotante de Domicilios (Shotra) <app-info-tip>Muestra u oculta el acceso rápido para pedir domicilios vía Shotra.</app-info-tip></div>
@@ -115,14 +164,20 @@
                  [checked]="suggestDeliveryOnDeliver" (change)="toggleSuggestDelivery()" style="cursor:pointer;">
         </div>
       </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- Lista de Períodos -->
-    <div class="inner-container">
-      <h3 class="card-title mb-0">Gestión de Períodos</h3>
-    </div>
-    
-    <div class="inner-container">
+    <!-- Gestión de períodos -->
+    <section class="cfg-section" [class.is-open]="isOpen('periodos')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('periodos')" [attr.aria-expanded]="isOpen('periodos')" aria-controls="cfg-periodos">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#calendar3" /></svg>
+          <span class="cfg-title">Gestión de períodos</span>
+          <small class="cfg-summary">{{ sectionSummary('periodos') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-periodos" role="region" [attr.aria-label]="'Gestión de períodos'" *ngIf="isOpen('periodos')">
       <!-- Toggle filtros + Nuevo Período -->
       <div class="d-flex justify-content-between align-items-center mb-2">
         <a href="javascript:void(0)" class="text-decoration-none" (click)="showPeriodFilters = !showPeriodFilters">
@@ -252,29 +307,20 @@
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- Parámetros del Período y Plan de Producción, en acordeón -->
-    <div class="accordion settings-accordion mb-3" id="settingsAccordion">
-
-      <!-- Parámetros del Período Seleccionado -->
-      <div class="accordion-item" *ngIf="periodoActivo || periodoVistaParametros">
-        <h2 class="accordion-header">
-          <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseParametros" aria-expanded="true" aria-controls="collapseParametros">
-            <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" style="margin-right: 8px; color: #0066CC;">
-              <use xlink:href="./assets/icons/bootstrap-icons.svg#sliders" />
-            </svg>
-            <span>
-              Parámetros del Período
-              <small class="text-muted d-block d-sm-inline ms-sm-2" style="font-weight: 400;">
-                {{ (periodoVistaParametros || periodoActivo)?.nombre }}
-                <span class="badge bg-success ms-1" *ngIf="(periodoVistaParametros || periodoActivo)?.activo">ACTIVO</span>
-              </small>
-            </span>
-          </button>
-        </h2>
-        <div id="collapseParametros" class="accordion-collapse collapse show" data-bs-parent="#settingsAccordion">
-          <div class="accordion-body">
+    <!-- Parámetros del período -->
+    <section class="cfg-section" *ngIf="periodoActivo || periodoVistaParametros" [class.is-open]="isOpen('parametros')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('parametros')" [attr.aria-expanded]="isOpen('parametros')" aria-controls="cfg-parametros">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#sliders" /></svg>
+          <span class="cfg-title">Parámetros del período</span>
+          <small class="cfg-summary">{{ sectionSummary('parametros') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-parametros" role="region" [attr.aria-label]="'Parámetros del período'" *ngIf="isOpen('parametros')">
             <div class="d-flex justify-content-end mb-3">
               <select class="form-select form-select-sm params-select"
                       [(ngModel)]="periodoVistaParametrosId" (change)="onPeriodoVistaChange()">
@@ -317,35 +363,26 @@
               </svg>
               <p class="mb-0" style="font-size: 0.85rem;">No hay parámetros configurados para este período</p>
             </div>
-          </div>
-        </div>
       </div>
+    </section>
 
-      <!-- Plan de Producción y Venta: productos y materiales de reventa, para el período/subperíodo activo -->
-      <div class="accordion-item" *ngIf="periodoActivo">
-        <h2 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseProduccion" aria-expanded="false" aria-controls="collapseProduccion">
-            <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" style="margin-right: 8px; color: #0066CC;">
-              <use xlink:href="./assets/icons/bootstrap-icons.svg#graph-up" />
-            </svg>
-            <span>
-              Plan de Producción y Venta
-              <small class="text-muted d-block d-sm-inline ms-sm-2" style="font-weight: 400;">
-                {{ periodoActivo?.nombre }}
-                <span class="badge bg-success ms-1">ACTIVO</span>
-              </small>
-            </span>
-          </button>
-        </h2>
-        <div id="collapseProduccion" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion">
-          <div class="accordion-body">
+    <!-- Plan de producción y venta -->
+    <section class="cfg-section" *ngIf="periodoActivo" [class.is-open]="isOpen('produccion')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('produccion')" [attr.aria-expanded]="isOpen('produccion')" aria-controls="cfg-produccion">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#graph-up" /></svg>
+          <span class="cfg-title">Plan de producción y venta</span>
+          <small class="cfg-summary">{{ sectionSummary('produccion') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-produccion" role="region" [attr.aria-label]="'Plan de producción y venta'" *ngIf="isOpen('produccion')">
             <!-- Productos + materiales de reventa, con filtros, totales y exportación -->
             <app-production-plan-panel [period]="periodoActivo"></app-production-plan-panel>
-          </div>
-        </div>
       </div>
+    </section>
 
-    </div>
+    <ng-template #cfgLoading><p class="text-muted mb-0 py-2">Cargando…</p></ng-template>
   </div>
 </div>
 <div class="modal fade" id="parametersModal" data-bs-backdrop="static" tabindex="-1" aria-labelledby="parametersModalLabel" aria-hidden="true">

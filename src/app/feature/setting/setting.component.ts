@@ -82,6 +82,48 @@ export class SettingComponent implements OnInit {
   modules: BusinessModules | null = null;
   savingModule: ModuleKey | null = null;
 
+  // ── Acordeón: una sección abierta a la vez (la última se recuerda en la sesión) ──
+  private static readonly OPEN_KEY = 'inout_settings_open';
+  openSection: string | null = sessionStorage.getItem(SettingComponent.OPEN_KEY);
+  private sectionTouched = !!this.openSection;
+
+  isOpen(id: string): boolean {
+    return this.openSection === id;
+  }
+
+  toggleSection(id: string): void {
+    this.sectionTouched = true;
+    this.openSection = this.openSection === id ? null : id;
+    if (this.openSection) sessionStorage.setItem(SettingComponent.OPEN_KEY, this.openSection);
+    else sessionStorage.removeItem(SettingComponent.OPEN_KEY);
+  }
+
+  /** El período llega como {nombre} (lista) o {name} (período activo de Authoriza). */
+  private periodName(p: any): string {
+    return p?.nombre || p?.name || '';
+  }
+
+  /** Lo que se ve a la derecha de cada título, con la sección cerrada. */
+  sectionSummary(id: string): string {
+    switch (id) {
+      case 'identidad':
+        return this.branding?.logoWebUrl ? 'Logo y nota del comprobante' : 'Sin logo · nota del comprobante';
+      case 'funciones': {
+        if (!this.modules) return 'Cargando…';
+        const on = this.modules.modules.filter((m) => m.enabled && m.available).length;
+        return `${this.modules.sectorLabel} · ${on} activa${on === 1 ? '' : 's'}`;
+      }
+      case 'taller': return 'Tienda ↔ taller que te fabrica';
+      case 'facturacion': return 'Con estos datos te factura CycloNet';
+      case 'einvoicing': return 'Factura electrónica DIAN';
+      case 'preferencias': return 'Domicilios con Shotra';
+      case 'periodos': return this.periodoActivo ? `Activo: ${this.periodName(this.periodoActivo)}` : 'Sin período activo';
+      case 'parametros': return this.periodName(this.periodoVistaParametros || this.periodoActivo);
+      case 'produccion': return this.periodName(this.periodoActivo);
+      default: return '';
+    }
+  }
+
   constructor(
     private fb: FormBuilder,
     private http: HttpClient,
@@ -242,6 +284,8 @@ export class SettingComponent implements OnInit {
         
         this.periodoActivo = this.periodos.find(p => p.activo);
         this.aplicarFiltrosPeriodos();
+        // Sin período activo no se puede trabajar: se abre Gestión de períodos
+        if (!this.periodoActivo && !this.sectionTouched) this.openSection = 'periodos';
 
         // Auto-select active period for parameters view
         if (this.periodoActivo && !this.periodoVistaParametrosId) {

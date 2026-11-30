@@ -358,12 +358,17 @@
           <div class="card-header bg-primary text-white">
             <h5 class="mb-0">
               <i class="bi bi-gear-fill me-2"></i>
-              Modo Administrador - Configurar Marketplace
+              {{ setupProfile.title }}
+              <small class="admin-mode-tag">Modo administrador</small>
             </h5>
           </div>
           <div class="card-body">
+            <p class="setup-intro">{{ setupProfile.intro }}</p>
+            <!-- Secciones según el tipo de negocio (store-setup-profile.ts), en su orden -->
+            <ng-container *ngFor="let section of setupSections">
+            <ng-container [ngSwitch]="section">
             <!-- Slug / URL personalizada -->
-            <div class="admin-collapse mb-3">
+            <div class="admin-collapse mb-3" *ngSwitchCase="'url'">
               <button type="button" class="admin-collapse-header" (click)="adminOpen.url = !adminOpen.url">
                 <span><i class="bi bi-link-45deg me-1"></i> URL de tu tienda</span>
                 <small>{{ savedSlug ? '/marketplace/' + savedSlug : 'Sin publicar' }} {{ adminOpen.url ? '▲' : '▼' }}</small>
@@ -421,19 +426,19 @@
             </div>
             </div>
 
-            <!-- Formas de pago y pedidos programados -->
-            <div class="mb-3">
-              <app-marketplace-sales-settings [tenantId]="tenantId"></app-marketplace-sales-settings>
-              <!-- Información de la carta: proteínas, salsas, zonas de domicilio… -->
-              <app-menu-extras-settings [tenantId]="tenantId"></app-menu-extras-settings>
-              <!-- Opiniones de clientes: activarlas, revisarlas, publicarlas y responderlas -->
-              <app-reviews-admin></app-reviews-admin>
-              <!-- Condiciones de compra por prenda: para tiendas de moda (o si ya las activó) -->
-              <app-order-custom-settings *ngIf="businessSector === 'fashion' || orderCustom.enabled" [tenantId]="tenantId" (saved)="orderCustom = $event"></app-order-custom-settings>
-            </div>
+            <!-- Datos de la tienda, entrega, bonos, formas de pago, horario y agradecimiento -->
+            <app-marketplace-sales-settings *ngSwitchCase="'sales'" [tenantId]="tenantId"></app-marketplace-sales-settings>
+            <!-- Información de la carta: proteínas, salsas, zonas de domicilio… (restaurantes) -->
+            <app-menu-extras-settings *ngSwitchCase="'menuExtras'" [tenantId]="tenantId"></app-menu-extras-settings>
+            <!-- Opiniones de clientes: activarlas, revisarlas, publicarlas y responderlas -->
+            <app-reviews-admin *ngSwitchCase="'reviews'"></app-reviews-admin>
+            <!-- Condiciones de compra por prenda (moda, o si ya las activó) -->
+            <app-order-custom-settings *ngSwitchCase="'orderCustom'" [tenantId]="tenantId" (saved)="orderCustom = $event"></app-order-custom-settings>
+            <!-- Colecciones por temporada (moda, belleza, deportes, minorista) -->
+            <app-collections-settings *ngSwitchCase="'collections'" [tenantId]="tenantId" [isAdmin]="isAdminMode"></app-collections-settings>
 
             <!-- Display Mode Selector -->
-            <div class="admin-collapse">
+            <div class="admin-collapse mb-3" *ngSwitchCase="'display'">
               <button type="button" class="admin-collapse-header" (click)="adminOpen.display = !adminOpen.display">
                 <span><i class="bi bi-layout-text-window-reverse me-1"></i> Modo de visualización del catálogo</span>
                 <small>{{ displayModeLabel }} {{ adminOpen.display ? '▲' : '▼' }}</small>
@@ -449,7 +454,7 @@
                         (click)="isGridMode() || setDisplayMode('grid')">
                   <i class="bi bi-grid-3x3-gap"></i> Tarjetas (Grid)
                 </button>
-                <button class="btn btn-sm"
+                <button class="btn btn-sm" *ngIf="setupProfile.menuDisplay || isMenuMode()"
                         [class.btn-primary]="isMenuMode()"
                         [class.btn-outline-secondary]="!isMenuMode()"
                         (click)="isMenuMode() || setDisplayMode('menu')">
@@ -496,6 +501,8 @@
               </p>
             </div>
             </div>
+            </ng-container>
+            </ng-container>
 
             <!-- Qué se muestra: se decide en cada producto o material, no aquí -->
             <p class="visibility-note">
@@ -530,6 +537,19 @@
         (details)="openProductDetails($event)"
         (checkout)="openCheckout()">
       </app-menu-board>
+
+      <!-- Colección por temporada: la nueva (vigente) o la próxima -->
+      <section class="mk-collection" *ngIf="!showMenuBoard && tenantId !== 'home' && collectionBanner as cb"
+               [class.mk-collection--soon]="cb.kind === 'soon'" aria-label="Colección de temporada">
+        <div class="mk-collection-copy">
+          <p class="mk-collection-eyebrow">{{ cb.kind === 'new' ? 'Nueva colección' : 'Próximamente' }}</p>
+          <h2 class="mk-collection-title">{{ cb.c.name }}</h2>
+          <p class="mk-collection-text" *ngIf="cb.c.description">{{ cb.c.description }}</p>
+          <p class="mk-collection-date" *ngIf="cb.kind === 'soon' && cb.c.startsAt">Llega el {{ collectionDate(cb.c.startsAt) }}</p>
+          <p class="mk-collection-date" *ngIf="cb.kind === 'new' && cb.c.endsAt">Disponible hasta el {{ collectionDate(cb.c.endsAt) }}</p>
+        </div>
+        <button type="button" class="mk-btn mk-btn--orange" *ngIf="cb.kind === 'new'" (click)="showCollection(cb.c.id)">Ver colección</button>
+      </section>
 
       <section class="products-section" *ngIf="!showMenuBoard">
         <div class="section-header">
