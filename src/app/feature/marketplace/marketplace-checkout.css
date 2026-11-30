@@ -107,3 +107,7 @@
 .dine-in__note { color: #6b7280; }
 .dine-in-ok { display: block; margin: 0.5rem auto 0.75rem; max-width: 420px; background: #ecfdf5; color: #065f46; border-radius: 12px; padding: 0.6rem 0.8rem; text-decoration: none; }
 .mk-book-fab { position: fixed; left: 1rem; bottom: 1.1rem; z-index: 40; border: 0; border-radius: 999px; padding: 0.7rem 1.1rem; font-weight: 800; background: var(--mk-sector, #0f172a); color: #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); }
+
+/* "Configura tu tienda" según el sector */
+.admin-mode-tag { margin-left: 0.5rem; font-size: 0.7rem; font-weight: 500; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(255, 255, 255, 0.2); vertical-align: middle; }
+.setup-intro { margin: 0 0 0.75rem; font-size: 0.85rem; color: #4b5563; }
