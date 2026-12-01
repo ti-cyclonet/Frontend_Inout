@@ -320,7 +320,10 @@
 .mk-collection { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 auto 1.5rem; max-width: 1200px; padding: 1.4rem 1.6rem; border-radius: var(--mk-radius, 16px); background: var(--mk-night, #111827); color: #fff; }
 .mk-collection--soon { background: var(--mk-bg, #f8fafc); color: var(--mk-text, #111827); border: 1px dashed var(--mk-border, #e5e7eb); }
 .mk-collection-copy { min-width: 0; flex: 1 1 280px; }
-.mk-collection-eyebrow { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mk-orange, #f97316); }
+/* Fondo oscuro en todos los temas: rótulo ámbar y botón claro (en Moda el acento del tema es oscuro y no se veía) */
+.mk-collection-eyebrow { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #fbbf24; }
+.mk-collection--soon .mk-collection-eyebrow { color: var(--mk-sector, #b45309); }
+.mk-collection .mk-btn { background: #fff !important; color: #111827 !important; border-color: #fff !important; box-shadow: none !important; }
 .mk-collection-title { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 800; line-height: 1.1; }
 .mk-collection-text { margin: 0.35rem 0 0; opacity: 0.85; }
 .mk-collection-date { margin: 0.35rem 0 0; font-size: 0.85rem; font-weight: 600; opacity: 0.9; }
