@@ -2,13 +2,15 @@ import { Component, Input, OnChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CustomersService } from '../../services/customers.service';
 import { decodeJwtPayload } from '../../utils/jwt.util';
+import { BusinessModules, BusinessModulesService } from '../../services/business-modules.service';
+import { PREP_ROLE, prepRoleLabel, showStaffRole } from '../../utils/prep-role';
 
 /** Roles de staff de InOut (el de cliente del MarketPlace se gestiona aparte). */
 const STAFF_ROLE_LABELS: Record<string, string> = {
   adminInout: 'Administradores',
   operatorInout: 'Operadores',
   viewerInout: 'Visores',
-  kitchenInout: 'Cocina',
+  kitchenInout: 'Preparación',
 };
 
 interface RoleQuota {
@@ -63,9 +65,14 @@ export class RoleQuotaSummaryComponent implements OnInit, OnChanges {
   quotas: RoleQuota[] = [];
   private contractId: string | null = null;
 
-  constructor(private customersService: CustomersService) {}
+  /** Disponibilidad tal como llega de Authoriza (se filtra según las funciones del negocio). */
+  private rows: any[] = [];
+  private modules: BusinessModules | null = null;
+
+  constructor(private customersService: CustomersService, private businessModules: BusinessModulesService) {}
 
   ngOnInit(): void {
+    this.businessModules.modules$.subscribe((m) => { this.modules = m; this.buildQuotas(); });
     this.load();
   }
 
@@ -98,18 +105,21 @@ export class RoleQuotaSummaryComponent implements OnInit, OnChanges {
   private loadAvailability(): void {
     if (!this.contractId) return;
     this.customersService.getRoleAvailability(this.contractId).subscribe({
-      next: (rows: any[]) => {
-        this.quotas = (rows || [])
-          .filter((r) => STAFF_ROLE_LABELS[r.role?.strName])
-          .map((r) => ({
-            name: r.role.strName,
-            label: STAFF_ROLE_LABELS[r.role.strName],
-            assigned: Number(r.assigned) || 0,
-            total: Number(r.total) || 0,
-          }))
-          .sort((a, b) => Object.keys(STAFF_ROLE_LABELS).indexOf(a.name) - Object.keys(STAFF_ROLE_LABELS).indexOf(b.name));
-      },
-      error: () => { this.quotas = []; },
+      next: (rows: any[]) => { this.rows = rows || []; this.buildQuotas(); },
+      error: () => { this.rows = []; this.quotas = []; },
     });
+  }
+
+  /** El cupo de preparación solo se muestra si el negocio usa esa pantalla (o ya hay alguien con el rol). */
+  private buildQuotas(): void {
+    this.quotas = this.rows
+      .filter((r) => STAFF_ROLE_LABELS[r.role?.strName] && showStaffRole(r.role.strName, this.modules, Number(r.assigned) > 0))
+      .map((r) => ({
+        name: r.role.strName,
+        label: r.role.strName === PREP_ROLE ? prepRoleLabel(this.modules) : STAFF_ROLE_LABELS[r.role.strName],
+        assigned: Number(r.assigned) || 0,
+        total: Number(r.total) || 0,
+      }))
+      .sort((a, b) => Object.keys(STAFF_ROLE_LABELS).indexOf(a.name) - Object.keys(STAFF_ROLE_LABELS).indexOf(b.name));
   }
 }

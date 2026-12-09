@@ -8,6 +8,8 @@ import { decodeJwtPayload } from '../../../shared/utils/jwt.util';
 import Swal from 'sweetalert2';
 import { RoleQuotaSummaryComponent } from '../../../shared/components/role-quota-summary/role-quota-summary.component';
 import { InfoTipComponent } from '../../../shared/components/info-tip/info-tip.component';
+import { BusinessModules, BusinessModulesService } from '../../../shared/services/business-modules.service';
+import { PREP_ROLE, prepRoleLabel, showStaffRole } from '../../../shared/utils/prep-role';
 
 @Component({
   selector: 'app-users-list',
@@ -62,7 +64,12 @@ export class UsersListComponent implements OnInit, OnChanges, AfterViewChecked, 
 
   Math = Math;
 
-  constructor(private customersService: CustomersService) {}
+  /** Funciones del negocio: deciden si se ofrece el rol de preparación y cómo se llama. */
+  private modules: BusinessModules | null = null;
+
+  constructor(private customersService: CustomersService, private businessModules: BusinessModulesService) {
+    this.businessModules.modules$.subscribe((m) => (this.modules = m));
+  }
 
   ngOnInit(): void {
     this.resolveTenantAndContract(() => {
@@ -139,7 +146,15 @@ export class UsersListComponent implements OnInit, OnChanges, AfterViewChecked, 
 
   /** Roles de staff disponibles para el selector (sin el de cliente). */
   get staffRoles(): any[] {
-    return this.availableRoles.filter((item) => !this.isClientRoleName(item.role?.strName));
+    return this.availableRoles.filter((item) =>
+      !this.isClientRoleName(item.role?.strName)
+      && showStaffRole(item.role?.strName, this.modules, item.role?.id === this.originalUserRole));
+  }
+
+  /** Nombre del rol en el selector (el de preparación, según el negocio). */
+  roleLabel(item: any): string {
+    if (item.role?.strName === PREP_ROLE) return prepRoleLabel(this.modules);
+    return item.role?.strDescription1 || item.role?.strName;
   }
 
   /** Cupo del rol de cliente en el contrato (para el interruptor). */
@@ -398,7 +413,7 @@ export class UsersListComponent implements OnInit, OnChanges, AfterViewChecked, 
   getRoleBadges(user: any): { label: string; isClient: boolean }[] {
     return (user.roles || [])
       .map((r: any) => ({
-        label: this.isClientRoleName(r.name) ? 'Cliente' : (r.description || r.name),
+        label: this.isClientRoleName(r.name) ? 'Cliente' : r.name === PREP_ROLE ? prepRoleLabel(this.modules) : (r.description || r.name),
         isClient: this.isClientRoleName(r.name),
       }))
       .filter((b: any) => !!b.label)
