@@ -5,6 +5,8 @@ import { CustomersService } from '../../../shared/services/customers.service';
 import { decodeJwtPayload } from '../../../shared/utils/jwt.util';
 import Swal from 'sweetalert2';
 import { InfoTipComponent } from '../../../shared/components/info-tip/info-tip.component';
+import { BusinessModules, BusinessModulesService } from '../../../shared/services/business-modules.service';
+import { PREP_ROLE, prepRoleLabel, showStaffRole } from '../../../shared/utils/prep-role';
 
 @Component({
   selector: 'app-user-form',
@@ -24,6 +26,18 @@ export class UserFormComponent {
   userExists = false;
   loadedUserData: any = null;
   availableRoles: any[] = [];
+  /** Funciones del negocio: deciden si se ofrece el rol de preparación y cómo se llama. */
+  private modules: BusinessModules | null = null;
+
+  /** Roles con cupo que se pueden asignar en este negocio. */
+  get assignableRoles(): any[] {
+    return this.availableRoles.filter((item) => showStaffRole(item.role?.strName, this.modules));
+  }
+
+  roleLabel(item: any): string {
+    if (item.role?.strName === PREP_ROLE) return prepRoleLabel(this.modules);
+    return item.role?.strDescription1 || item.role?.strName;
+  }
   contractId: string | null = null;
   tenantId: string | null = null;
   selectedRoleId = '';
@@ -36,8 +50,10 @@ export class UserFormComponent {
 
   constructor(
     private fb: FormBuilder,
-    private customersService: CustomersService
+    private customersService: CustomersService,
+    private businessModules: BusinessModulesService,
   ) {
+    this.businessModules.modules$.subscribe((m) => (this.modules = m));
     this.userForm = this.fb.group({
       strUserName: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]],
     });
