@@ -201,22 +201,22 @@
         </div>
 
         <!-- Role Assignment -->
-        <div class="form-step" *ngIf="currentStep === 2 && availableRoles.length > 0" style="margin-top: 1rem;">
+        <div class="form-step" *ngIf="currentStep === 2 && assignableRoles.length > 0" style="margin-top: 1rem;">
           <hr style="border: 2px solid #6f42c1; margin: 0 0 1rem 0;">
           <div class="form-grid">
             <div class="form-group full-width">
               <label>Rol a Asignar * <app-info-tip>El rol define qué puede hacer el usuario en la aplicación</app-info-tip></label>
               <select class="form-select" [(ngModel)]="selectedRoleId">
                 <option value="">Seleccione un rol</option>
-                <option *ngFor="let item of availableRoles" [value]="item.role.id">
-                  {{ item.role.strDescription1 || item.role.strName }} ({{ item.available }} disponibles)
+                <option *ngFor="let item of assignableRoles" [value]="item.role.id">
+                  {{ roleLabel(item) }} ({{ item.available }} disponibles)
                 </option>
               </select>
             </div>
           </div>
         </div>
 
-        <div class="form-step" *ngIf="currentStep === 2 && availableRoles.length === 0" style="margin-top: 1rem;">
+        <div class="form-step" *ngIf="currentStep === 2 && assignableRoles.length === 0" style="margin-top: 1rem;">
           <hr style="border: 2px solid #dc3545; margin: 0 0 1rem 0;">
           <div class="alert alert-warning mb-0" role="alert">
             No hay cupos disponibles en tu plan contratado para asignar un rol adicional. Actualiza tu plan o libera un cupo existente para poder crear este usuario.

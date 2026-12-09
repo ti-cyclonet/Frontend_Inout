@@ -238,7 +238,7 @@
                     [value]="item.role.id" 
                     [disabled]="item.available <= 0 && item.role.id !== selectedUserRole"
                     [style.color]="(item.available <= 0 && item.role.id !== selectedUserRole) ? '#adb5bd' : 'inherit'">
-              {{ item.role.strDescription1 || item.role.strName }} ({{ item.available }} disponibles)
+              {{ roleLabel(item) }} ({{ item.available }} disponibles)
             </option>
           </select>
         </div>

@@ -6,12 +6,14 @@ import { decodeJwtPayload } from '../../../shared/utils/jwt.util';
 import { LivePanel } from '../../../shared/components/panel-kit/live-panel';
 import { PANEL_KIT, PkAttention } from '../../../shared/components/panel-kit/panel-kit.components';
 import { RoleQuotaSummaryComponent } from '../../../shared/components/role-quota-summary/role-quota-summary.component';
+import { BusinessModules, BusinessModulesService } from '../../../shared/services/business-modules.service';
+import { PREP_ROLE, prepRoleLabel, showStaffRole } from '../../../shared/utils/prep-role';
 
 const ROLES: { key: string; label: string; color: string }[] = [
   { key: 'adminInout', label: 'Administradores', color: '#0057b8' },
   { key: 'operatorInout', label: 'Operadores', color: '#11998e' },
   { key: 'viewerInout', label: 'Visores', color: '#667eea' },
-  { key: 'kitchenInout', label: 'Cocina', color: '#ef6c00' },
+  { key: 'kitchenInout', label: 'Preparación', color: '#ef6c00' },
   { key: 'clienteInout', label: 'Clientes (MarketPlace)', color: '#f5a623' },
 ];
 
@@ -110,8 +112,11 @@ export class UsersDashboardComponent extends LivePanel<UsersSummary> implements 
   @Output() openCreateModal = new EventEmitter<void>();
   attention: PkAttention[] = [];
 
-  constructor(private customersService: CustomersService) {
+  private modules: BusinessModules | null = null;
+
+  constructor(private customersService: CustomersService, private businessModules: BusinessModulesService) {
     super();
+    this.businessModules.modules$.subscribe((m) => (this.modules = m));
   }
 
   ngOnChanges(c: SimpleChanges): void {
@@ -137,7 +142,8 @@ export class UsersDashboardComponent extends LivePanel<UsersSummary> implements 
     const isClientOnly = (d: any) => { const r = roleNames(d); return r.length > 0 && r.every((n) => n === 'clienteInout'); };
     const staff = deps.filter((d) => !isClientOnly(d));
     const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-    const SINGULAR: Record<string, string> = { adminInout: 'Administrador', operatorInout: 'Operador', viewerInout: 'Visor', kitchenInout: 'Cocina', clienteInout: 'Cliente' };
+    const prep = prepRoleLabel(this.modules);
+    const SINGULAR: Record<string, string> = { adminInout: 'Administrador', operatorInout: 'Operador', viewerInout: 'Visor', [PREP_ROLE]: prep, clienteInout: 'Cliente' };
     const label = (d: any) => SINGULAR[ROLES.find((x) => roleNames(d).includes(x.key))?.key || ''] || 'Sin rol';
     return {
       total: deps.length,
@@ -148,7 +154,10 @@ export class UsersDashboardComponent extends LivePanel<UsersSummary> implements 
       newThisMonth: deps.filter((d) => d.createdAt && new Date(d.createdAt) >= monthStart).length,
       signers: staff.filter((d) => d.isAuthorizedSigner).length,
       noRole: deps.filter((d) => roleNames(d).length === 0).length,
-      byRole: ROLES.map((r) => ({ ...r, count: deps.filter((d) => roleNames(d).includes(r.key)).length })),
+      // El rol de preparación (Cocina, Producción o Alistamiento) solo si el negocio usa esa pantalla o alguien lo tiene
+      byRole: ROLES
+        .map((r) => ({ ...r, label: r.key === PREP_ROLE ? prep : r.label, count: deps.filter((d) => roleNames(d).includes(r.key)).length }))
+        .filter((r) => showStaffRole(r.key, this.modules, r.count > 0)),
       newest: deps.filter((d) => d.createdAt).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 5).map((d) => ({
         id: d.userId, at: d.createdAt, role: label(d),
         name: d.businessName || [d.firstName, d.firstSurname].filter(Boolean).join(' ') || d.email,
