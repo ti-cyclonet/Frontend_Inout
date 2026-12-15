@@ -62,7 +62,11 @@ export interface CreateSaleDto {
   paymentType?: 'CONTADO' | 'CREDITO';
   paymentMethod?: string;
   /** Pago de contado dividido en varios medios. */
-  payments?: { method: string; amount: number }[];
+  /** Medio configurado (Configuración → Medios de pago). */
+  paymentMethodId?: string;
+  /** N° de aprobación o referencia del pago. */
+  paymentReference?: string;
+  payments?: { method: string; amount: number; methodId?: string; reference?: string }[];
 }
 
 @Injectable({

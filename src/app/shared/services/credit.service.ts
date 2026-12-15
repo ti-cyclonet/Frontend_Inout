@@ -20,9 +20,9 @@ export function paymentMethodLabel(value?: string | null): string {
 }
 
 /** Medios de un pago de contado: «Efectivo $10.000 + Nequi $5.000» si se dividió. */
-export function paymentMethodsText(sale: { paymentMethod?: string | null; payments?: { method: string; amount: number }[] | null }): string {
+export function paymentMethodsText(sale: { paymentMethod?: string | null; payments?: { method: string; amount: number; methodName?: string | null }[] | null }): string {
   if (Array.isArray(sale.payments) && sale.payments.length) {
-    return sale.payments.map((p) => `${paymentMethodLabel(p.method)} $${Math.round(Number(p.amount) || 0).toLocaleString('es-CO')}`).join(' + ');
+    return sale.payments.map((p) => `${p.methodName || paymentMethodLabel(p.method)} $${Math.round(Number(p.amount) || 0).toLocaleString('es-CO')}`).join(' + ');
   }
   return paymentMethodLabel(sale.paymentMethod || 'EFECTIVO');
 }
@@ -101,7 +101,7 @@ export class CreditService {
   getReceivable(id: string): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/receivables/${id}`);
   }
-  registerPayment(id: string, data: { amount: number; method: string; reference?: string; paymentDate?: string; notes?: string }): Observable<any> {
+  registerPayment(id: string, data: { amount: number; method: string; paymentMethodId?: string; reference?: string; paymentDate?: string; notes?: string }): Observable<any> {
     return this.http.post(`${this.apiUrl}/receivables/${id}/payments`, data);
   }
   voidReceivable(id: string, reason: string): Observable<any> {
