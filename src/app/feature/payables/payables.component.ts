@@ -11,6 +11,8 @@ import { decodeJwtPayload } from '../../shared/utils/jwt.util';
 import { paySupplierInvoice } from '../../shared/utils/supplier-payment-dialog';
 import { PANEL_KIT } from '../../shared/components/panel-kit/panel-kit.components';
 
+/** 2026-12-15 → 15/12/2026, como en la tabla. */
+const dmy = (d: string | null | undefined) => (d || '').slice(0, 10).split('-').reverse().join('/');
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 /**
@@ -207,7 +209,7 @@ export class PayablesComponent implements OnInit {
     }
     const lines = d.lines.map((l) => `<tr><td>${esc(l.materialName)}</td><td class="n">${l.quantity} ${esc(l.unit || '')}</td><td class="n">${this.money(l.unitPrice)}</td><td class="n">${this.money(l.subtotal)}</td></tr>`).join('');
     const pays = d.payments.length
-      ? d.payments.map((p) => `<tr><td>${esc(p.code)}</td><td>${esc(p.date)}</td><td>${esc(p.methodName || p.method)}${p.reference ? ` · ${esc(p.reference)}` : ''}${p.fromCash ? ' · <em>de la caja</em>' : ''}</td><td class="n">${this.money(p.amount)}</td></tr>`).join('')
+      ? d.payments.map((p) => `<tr><td>${esc(p.code)}</td><td>${esc(dmy(p.date))}</td><td>${esc(p.methodName || p.method)}${p.reference ? ` · ${esc(p.reference)}` : ''}${p.fromCash ? ' · <em>de la caja</em>' : ''}</td><td class="n">${this.money(p.amount)}</td></tr>`).join('')
       : '<tr><td colspan="4" style="color:#9ca3af">Sin abonos</td></tr>';
     const row = (label: string, v: number, strong = false) => v || strong ? `<tr><td>${label}</td><td class="n">${strong ? `<strong>${this.money(v)}</strong>` : this.money(v)}</td></tr>` : '';
     Swal.fire({
@@ -216,7 +218,7 @@ export class PayablesComponent implements OnInit {
       html: `
         <style>.pv{font-size:13px;text-align:left}.pv table{width:100%;border-collapse:collapse;margin:4px 0 12px}.pv td,.pv th{padding:4px 6px;border-bottom:1px solid #f1f5f9}.pv th{color:#6b7280;font-weight:600;text-align:left}.pv .n{text-align:right;white-space:nowrap}.pv h4{font-size:13px;margin:10px 0 2px;color:#374151}</style>
         <div class="pv">
-          <p style="margin:0 0 6px;color:#6b7280">Factura <strong style="color:#111827">${esc(d.supplierInvoiceNumber)}</strong> del ${esc(d.date)} · plazo ${d.paymentTermDays} día(s) · vence ${esc(d.dueDate)} · <strong>${INVOICE_STATUS_LABELS[d.status]}</strong></p>
+          <p style="margin:0 0 6px;color:#6b7280">Factura <strong style="color:#111827">${esc(d.supplierInvoiceNumber)}</strong> del ${esc(dmy(d.date))} · plazo ${d.paymentTermDays} día(s) · vence ${esc(dmy(d.dueDate))} · <strong>${INVOICE_STATUS_LABELS[d.status]}</strong></p>
           ${d.status === 'ANULADA' ? `<p style="color:#b91c1c;margin:0 0 6px">Anulada por ${esc(d.voidedByEmail)}: ${esc(d.voidReason)}</p>` : ''}
           <h4>Materiales</h4>
           <table><thead><tr><th>Material</th><th class="n">Cantidad</th><th class="n">V. unitario</th><th class="n">Subtotal</th></tr></thead><tbody>${lines}</tbody></table>
