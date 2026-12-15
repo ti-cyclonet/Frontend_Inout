@@ -62,14 +62,21 @@
 
           <!-- Documento -->
           <div class="search-field document-field">
-            <label class="search-label">N° Documento / Factura</label>
-            <input type="text" class="form-control search-input" [(ngModel)]="documentNumber" (ngModelChange)="saveDraft()" placeholder="FAC-001234">
+            <label class="search-label" title="Número de la factura del proveedor">N° Factura</label>
+            <input type="text" class="form-control search-input" maxlength="60" [(ngModel)]="documentNumber" (ngModelChange)="saveDraft()" placeholder="FAC-001234">
           </div>
 
           <!-- Fecha -->
           <div class="search-field date-field">
             <label class="search-label">Fecha Compra</label>
             <input type="date" class="form-control search-input" [(ngModel)]="purchaseDate" (ngModelChange)="saveDraft()" title="Fecha de compra">
+          </div>
+
+          <!-- Plazo -->
+          <div class="search-field term-field">
+            <label class="search-label">Plazo (días)</label>
+            <input type="number" min="0" max="365" step="1" class="form-control search-input" [(ngModel)]="paymentTermDays" (ngModelChange)="saveDraft()" title="0 = de contado">
+            <small class="due-hint">{{ +paymentTermDays ? 'Vence ' + (dueDate | date:'dd/MM/yyyy') : 'De contado' }}</small>
           </div>
 
           <!-- Nuevo proveedor -->
@@ -200,7 +207,7 @@
             </tbody>
             <tfoot>
               <tr class="totals-row">
-                <td colspan="2" class="fw-bold">TOTALES</td>
+                <td colspan="2" class="fw-bold">SUBTOTAL</td>
                 <td class="text-center fw-bold">{{ formatNumber(totalQuantity) }}</td>
                 <td></td>
                 <td class="text-right fw-bold total-cell">{{ formatCurrency(grandTotal) }}</td>
@@ -209,6 +216,24 @@
             </tfoot>
           </table>
         </div>
+      </div>
+
+      <!-- Totales de la factura -->
+      <div class="invoice-totals" *ngIf="items.length > 0">
+        <label>Descuento
+          <input type="number" min="0" step="any" class="form-control form-control-sm" [(ngModel)]="discount" (ngModelChange)="saveDraft()">
+        </label>
+        <label>IVA
+          <input type="number" min="0" step="any" class="form-control form-control-sm" [(ngModel)]="tax" (ngModelChange)="saveDraft()">
+        </label>
+        <label title="Fletes, empaques u otros cargos de la factura">Otros cargos
+          <input type="number" min="0" step="any" class="form-control form-control-sm" [(ngModel)]="charges" (ngModelChange)="saveDraft()">
+        </label>
+        <div class="invoice-total">
+          <span>Total factura</span>
+          <strong>{{ formatCurrency(invoiceTotal) }}</strong>
+        </div>
+        <div class="invoice-error" *ngIf="headerError" role="alert">{{ headerError }}</div>
       </div>
 
       <!-- Empty state -->
@@ -226,7 +251,7 @@
         </button>
         <button class="btn btn-primary" (click)="onSubmit()" [disabled]="!canSubmit() || submitting" type="button">
           <span class="spinner-border spinner-border-sm me-1" *ngIf="submitting"></span>
-          {{ submitting ? 'Registrando...' : 'Registrar Entrada (' + items.length + ' materiales)' }}
+          {{ submitting ? 'Registrando...' : 'Registrar compra (' + items.length + ' materiales)' }}
         </button>
       </div>
     </div>

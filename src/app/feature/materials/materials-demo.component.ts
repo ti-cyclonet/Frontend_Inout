@@ -6,16 +6,20 @@ import { MaterialsListComponent } from './list/materials-list.component';
 import { MaterialFormComponent } from './form/material-form.component';
 import { MaterialCompositionComponent } from './composition/material-composition.component';
 import { BulkEntryComponent } from '../kardex/bulk-entry/bulk-entry.component';
+import { PayablesComponent } from '../payables/payables.component';
+import { SuppliersAdminComponent } from '../payables/suppliers-admin.component';
+
+type MaterialsTab = 'dashboard' | 'list' | 'composition' | 'bulk-entry' | 'payables' | 'suppliers';
 
 /** Pestaña de ?tab= (enlaces de los paneles). */
-const TAB_OF: Record<string, 'dashboard' | 'list' | 'composition' | 'bulk-entry'> = {
-  panel: 'dashboard', materiales: 'list', compuestos: 'composition', compras: 'bulk-entry',
+const TAB_OF: Record<string, MaterialsTab> = {
+  panel: 'dashboard', materiales: 'list', compuestos: 'composition', compras: 'bulk-entry', porpagar: 'payables', proveedores: 'suppliers',
 };
 
 @Component({
   selector: 'app-materials-demo',
   standalone: true,
-  imports: [CommonModule, MaterialsDashboardComponent, MaterialsListComponent, MaterialFormComponent, MaterialCompositionComponent, BulkEntryComponent],
+  imports: [CommonModule, MaterialsDashboardComponent, MaterialsListComponent, MaterialFormComponent, MaterialCompositionComponent, BulkEntryComponent, PayablesComponent, SuppliersAdminComponent],
   template: `
     <div class="demo-container">
       <div class="demo-header">
@@ -47,6 +51,18 @@ const TAB_OF: Record<string, 'dashboard' | 'list' | 'composition' | 'bulk-entry'
           (click)="activeTab = 'bulk-entry'">
           Registro de Compras
         </button>
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab === 'payables'"
+          (click)="openPayables(null)">
+          Por pagar
+        </button>
+        <button 
+          class="tab-button" 
+          [class.active]="activeTab === 'suppliers'"
+          (click)="activeTab = 'suppliers'">
+          Proveedores
+        </button>
       </div>
       
       <div class="demo-content">
@@ -54,6 +70,8 @@ const TAB_OF: Record<string, 'dashboard' | 'list' | 'composition' | 'bulk-entry'
         <app-materials-list *ngIf="activeTab === 'list'" [refreshTrigger]="refreshTrigger" (openCreateModal)="showCreateModal = true" (openEditModal)="openEditModal($event)"></app-materials-list>
         <app-material-composition *ngIf="activeTab === 'composition' && isManufacturing" [externalModalControl]="showCompositionModal" [editMaterialId]="editMaterialId" [initialStep]="initialStep"></app-material-composition>
         <app-bulk-entry *ngIf="activeTab === 'bulk-entry'"></app-bulk-entry>
+        <app-payables *ngIf="activeTab === 'payables'" [supplier]="payablesSupplier"></app-payables>
+        <app-suppliers-admin *ngIf="activeTab === 'suppliers'" (openPayables)="openPayables($event)"></app-suppliers-admin>
       </div>
       
       <!-- Modal para crear material -->
@@ -139,7 +157,9 @@ const TAB_OF: Record<string, 'dashboard' | 'list' | 'composition' | 'bulk-entry'
   `]
 })
 export class MaterialsDemoComponent implements OnInit {
-  activeTab: 'dashboard' | 'list' | 'composition' | 'bulk-entry' = 'dashboard';
+  activeTab: MaterialsTab = 'dashboard';
+  /** Proveedor con el que se abre «Por pagar» (desde Proveedores). */
+  payablesSupplier: string | null = null;
   showCreateModal = false;
   showCompositionModal = false;
   refreshTrigger = 0;
@@ -169,6 +189,11 @@ export class MaterialsDemoComponent implements OnInit {
     });
   }
   
+  openPayables(supplierId: string | null) {
+    this.payablesSupplier = supplierId;
+    this.activeTab = 'payables';
+  }
+
   onMaterialCreated() {
     this.showCreateModal = false;
     this.editingMaterialId = undefined;
