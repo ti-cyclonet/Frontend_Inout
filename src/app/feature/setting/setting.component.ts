@@ -14,10 +14,11 @@ import { PermissionsService } from '../../shared/services/permissions.service';
 import { InfoTipComponent } from '../../shared/components/info-tip/info-tip.component';
 import { BusinessModules, BusinessModulesService, ModuleKey } from '../../shared/services/business-modules.service';
 
+import { PaymentMethodsSettingsComponent } from './payment-methods-settings.component';
 @Component({
   selector: 'app-setting',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent],
+  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent],
   templateUrl: './setting.component.html',
   styleUrls: ['./setting.component.css']
 })
@@ -116,6 +117,7 @@ export class SettingComponent implements OnInit {
       case 'taller': return 'Tienda ↔ taller que te fabrica';
       case 'facturacion': return 'Con estos datos te factura CycloNet';
       case 'einvoicing': return 'Factura electrónica DIAN';
+      case 'mediospago': return 'Datáfonos, cuentas y billeteras con su comisión';
       case 'preferencias': return 'Domicilios con Shotra';
       case 'periodos': return this.periodoActivo ? `Activo: ${this.periodName(this.periodoActivo)}` : 'Sin período activo';
       case 'parametros': return this.periodName(this.periodoVistaParametros || this.periodoActivo);

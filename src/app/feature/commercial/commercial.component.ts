@@ -8,12 +8,13 @@ import { SaleFormComponent } from '../sales/form/sale-form.component';
 import { OrdersComponent } from '../orders/orders.component';
 import { PortfolioComponent } from './portfolio/portfolio.component';
 import { GiftCardsAdminComponent } from './gift-cards/gift-cards-admin.component';
+import { CashRegisterComponent } from './cash-register/cash-register.component';
 import { PartnerTipComponent } from '../../shared/components/partner-tip/partner-tip.component';
 import { BusinessModulesService } from '../../shared/services/business-modules.service';
 
 /** Pestaña de ?tab= (enlaces de los paneles y del Inicio). */
-const COMMERCIAL_TAB_OF: Record<string, 'dashboard' | 'sales' | 'orders' | 'portfolio' | 'giftcards'> = {
-  panel: 'dashboard', ventas: 'sales', pedidos: 'orders', cartera: 'portfolio', portfolio: 'portfolio', bonos: 'giftcards',
+const COMMERCIAL_TAB_OF: Record<string, 'dashboard' | 'sales' | 'cash' | 'orders' | 'portfolio' | 'giftcards'> = {
+  panel: 'dashboard', ventas: 'sales', caja: 'cash', pedidos: 'orders', cartera: 'portfolio', portfolio: 'portfolio', bonos: 'giftcards',
 };
 
 @Component({
@@ -28,7 +29,8 @@ const COMMERCIAL_TAB_OF: Record<string, 'dashboard' | 'sales' | 'orders' | 'port
     SaleFormComponent,
     OrdersComponent,
     PortfolioComponent,
-    GiftCardsAdminComponent
+    GiftCardsAdminComponent,
+    CashRegisterComponent
   ],
   template: `
     <div class="commercial-container">
@@ -41,6 +43,9 @@ const COMMERCIAL_TAB_OF: Record<string, 'dashboard' | 'sales' | 'orders' | 'port
         </button>
         <button class="tab-button" [class.active]="activeTab === 'sales'" (click)="activeTab = 'sales'">
           Ventas Directas
+        </button>
+        <button class="tab-button" [class.active]="activeTab === 'cash'" (click)="activeTab = 'cash'">
+          Caja
         </button>
         <button class="tab-button" [class.active]="activeTab === 'orders'" (click)="activeTab = 'orders'">
           Pedidos
@@ -63,6 +68,11 @@ const COMMERCIAL_TAB_OF: Record<string, 'dashboard' | 'sales' | 'orders' | 'port
         <!-- Ventas Directas -->
         <div *ngIf="activeTab === 'sales'">
           <app-sales-list [refreshTrigger]="refreshTrigger" (openCreateModal)="openSaleModal()"></app-sales-list>
+        </div>
+
+        <!-- Caja: apertura, retiros, cortes X y cierre Z -->
+        <div *ngIf="activeTab === 'cash'">
+          <app-cash-register></app-cash-register>
         </div>
 
         <!-- Pedidos -->
@@ -157,7 +167,7 @@ export class CommercialComponent {
   // aparecía hasta recargar toda la página.
   @ViewChild(SaleFormComponent) saleForm?: SaleFormComponent;
 
-  activeTab: 'dashboard' | 'sales' | 'orders' | 'portfolio' | 'giftcards' = 'dashboard';
+  activeTab: 'dashboard' | 'sales' | 'cash' | 'orders' | 'portfolio' | 'giftcards' = 'dashboard';
   showSaleModal = false;
   refreshTrigger = 0;
   /** Pestañas según las funciones del negocio (Configuración). */

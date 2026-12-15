@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { CreditService, CreditSettings, PAYMENT_METHODS, paymentMethodLabel } from '../../../shared/services/credit.service';
+import { CashService, MethodOption, methodOptions } from '../../../shared/services/cash.service';
+import { firstValueFrom } from 'rxjs';
 import { DocumentsService } from '../../../shared/services/documents.service';
 import { CustomersService } from '../../../shared/services/customers.service';
 import { decodeJwtPayload } from '../../../shared/utils/jwt.util';
@@ -87,6 +89,7 @@ export class PortfolioComponent implements OnInit, OnDestroy {
     private creditService: CreditService,
     private customersService: CustomersService,
     private documentsService: DocumentsService,
+    private cash: CashService,
   ) {}
 
   ngOnInit(): void {
@@ -260,7 +263,9 @@ export class PortfolioComponent implements OnInit, OnDestroy {
   }
 
   async registerPayment(r: any): Promise<void> {
-    const methods = PAYMENT_METHODS.map((m) => `<option value="${m.value}">${m.label}</option>`).join('');
+    // Medios configurados en Configuración → Medios de pago
+    const list: MethodOption[] = methodOptions(this.cash.cachedMethods || await firstValueFrom(this.cash.listMethods()).catch(() => null));
+    const methods = list.map((m) => `<option value="${m.key}">${esc(m.label)}</option>`).join('');
     const today = new Date().toISOString().slice(0, 10);
     const res = await Swal.fire({
       title: 'Registrar abono',
@@ -286,10 +291,14 @@ export class PortfolioComponent implements OnInit, OnDestroy {
         const amount = Number((document.getElementById('pf-amount') as HTMLInputElement).value);
         if (!(amount > 0)) { Swal.showValidationMessage('Ingresa un valor mayor a cero.'); return false; }
         if (amount > r.totalDue + 0.005) { Swal.showValidationMessage('El abono no puede superar el total adeudado.'); return false; }
+        const opt = list.find((m) => m.key === (document.getElementById('pf-method') as HTMLSelectElement).value) || list[0];
+        const reference = (document.getElementById('pf-ref') as HTMLInputElement).value.trim();
+        if (opt.requiresReference && !reference) { Swal.showValidationMessage(`${opt.label} pide el n° de aprobación o referencia.`); return false; }
         return {
           amount,
-          method: (document.getElementById('pf-method') as HTMLSelectElement).value,
-          reference: (document.getElementById('pf-ref') as HTMLInputElement).value.trim() || undefined,
+          method: opt.kind,
+          paymentMethodId: opt.id || undefined,
+          reference: reference || undefined,
           paymentDate: (document.getElementById('pf-date') as HTMLInputElement).value || undefined,
           notes: (document.getElementById('pf-notes') as HTMLTextAreaElement).value.trim() || undefined,
         };

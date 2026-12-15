@@ -256,9 +256,15 @@
           </button>
         </div>
 
+        <!-- Sin caja abierta: la venta se registra, pero no entra en ningún cierre -->
+        <div class="cash-warn" *ngIf="cashOpen === false && paymentType === 'CONTADO'" role="status">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#exclamation-triangle" /></svg>
+          No hay caja abierta: esta venta no quedará en ningún cierre. Ábrela en <strong>Comercial → Caja</strong>.
+        </div>
+
         <!-- Contado: medio de pago (o dividido en varios) -->
         <div class="payment-methods" *ngIf="paymentType === 'CONTADO' && !splitOn">
-          <button type="button" class="method-chip" *ngFor="let m of paymentMethods" [class.active]="paymentMethod === m.value" (click)="paymentMethod = m.value">
+          <button type="button" class="method-chip" *ngFor="let m of paymentMethods" [class.active]="paymentKey === m.key" (click)="selectMethod(m)">
             <svg viewBox="0 0 16 16" width="14" height="14"><use [attr.xlink:href]="'./assets/icons/bootstrap-icons.svg#' + m.icon" /></svg>
             {{ m.label }}
           </button>
@@ -274,8 +280,8 @@
             <button type="button" class="split-cancel" (click)="stopSplit()">Un solo medio</button>
           </div>
           <div class="split-row" *ngFor="let part of splitParts; let i = index">
-            <select class="form-select" [(ngModel)]="part.method" [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Medio ' + (i + 1)">
-              <option *ngFor="let m of paymentMethods" [value]="m.value">{{ m.label }}</option>
+            <select class="form-select" [ngModel]="part.key" (ngModelChange)="setPartMethod(part, $event)" [ngModelOptions]="{standalone: true}" [attr.aria-label]="'Medio ' + (i + 1)">
+              <option *ngFor="let m of paymentMethods" [value]="m.key">{{ m.label }}</option>
             </select>
             <input type="number" min="0" step="any" class="form-control" [(ngModel)]="part.amount" [ngModelOptions]="{standalone: true}"
               (ngModelChange)="onSplitAmount(i)" placeholder="Valor" [attr.aria-label]="'Valor ' + (i + 1)">
@@ -293,7 +299,7 @@
         <div class="proof-box" *ngIf="needsProof">
           <div class="proof-title">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#receipt" /></svg>
-            {{ paymentMethod === 'TARJETA' ? 'Volante del datáfono' : 'Comprobante del pago' }} <small>(opcional)</small>
+            {{ paymentMethod === 'TARJETA' ? 'Volante del datáfono' : 'Comprobante del pago' }} <small>{{ referenceRequired ? '(el n° de aprobación es obligatorio)' : '(opcional)' }}</small>
           </div>
           <div class="proof-row">
             <label class="proof-file" [class.has-file]="!!proofFile">
@@ -304,7 +310,8 @@
             <button type="button" class="proof-clear" *ngIf="proofFile" (click)="proofFile = null; proofNote = ''; proofAmounts = []; proofReading = false" aria-label="Quitar la foto">×</button>
             <input type="text" class="form-control proof-ref" [(ngModel)]="proofReference" [ngModelOptions]="{standalone: true}" maxlength="100"
               [class.is-invalid]="!!proofDuplicate" (ngModelChange)="proofDuplicate = null" (blur)="checkProofReference()"
-              [placeholder]="proofReading ? 'Leyendo el comprobante…' : (paymentMethod === 'TARJETA' ? 'N° de aprobación' : 'N° de referencia')">
+              [attr.aria-required]="referenceRequired"
+              [placeholder]="proofReading ? 'Leyendo el comprobante…' : (paymentMethod === 'TARJETA' ? 'N° de aprobación' : 'N° de referencia') + (referenceRequired ? ' *' : '')">
           </div>
           <small class="proof-note" *ngIf="proofReading">
             <span class="proof-spin" aria-hidden="true"></span> Leyendo el comprobante…

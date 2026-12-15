@@ -5,6 +5,8 @@ import Swal from 'sweetalert2';
 import { environment } from '../../../../environments/environment';
 import { PAYMENT_PLAN_LABELS, PAYMENT_STATUS_LABELS, planLabel } from '../../marketplace/order-tracking/order-labels';
 import { formatCop } from '../../../shared/utils/currency.util';
+import { firstValueFrom } from 'rxjs';
+import { CashService, MethodOption, methodOptions } from '../../../shared/services/cash.service';
 
 interface OrderPayment {
   id: string;
@@ -49,7 +51,7 @@ export class OrderPaymentsPanelComponent implements OnChanges {
 
   private base = `${environment.apiUrl}/orders`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private cash: CashService) {}
 
   ngOnChanges(): void {
     if (this.order?.id) this.load();
@@ -110,9 +112,12 @@ export class OrderPaymentsPanelComponent implements OnChanges {
     });
   }
 
-  register(): void {
+  async register(): Promise<void> {
     const suggested = this.depositMissing > 0 ? this.depositMissing : this.balance;
-    const options = Object.entries(this.methods).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    // Medios configurados en Configuración → Medios de pago
+    const list: MethodOption[] = methodOptions(this.cash.cachedMethods || await firstValueFrom(this.cash.listMethods()).catch(() => null));
+    const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const options = list.map((m) => `<option value="${m.key}">${esc(m.label)}</option>`).join('');
     Swal.fire({
       title: 'Registrar pago',
       html: `
@@ -141,9 +146,12 @@ export class OrderPaymentsPanelComponent implements OnChanges {
       },
       preConfirm: () => {
         const amount = this.parseAmountInput((document.getElementById('op-amount') as HTMLInputElement).value);
-        const method = (document.getElementById('op-method') as HTMLSelectElement).value;
+        const opt = list.find((m) => m.key === (document.getElementById('op-method') as HTMLSelectElement).value) || list[0];
         const reference = (document.getElementById('op-ref') as HTMLInputElement).value.trim();
         if (!amount || amount <= 0) { Swal.showValidationMessage('Indica el valor del pago.'); return false; }
+        if (opt.requiresReference && !reference) { Swal.showValidationMessage(`${opt.label} pide el n° de aprobación o referencia.`); return false; }
+        const method = opt.kind;
+        if (opt.id) return { amount, method, paymentMethodId: opt.id, ...(reference ? { reference } : {}) };
         if (amount - this.balance >= 1) { Swal.showValidationMessage('El pago supera el saldo pendiente.'); return false; }
         return { amount, method, ...(reference ? { reference } : {}) };
       },

@@ -9,7 +9,7 @@ import { StockService } from '../../../shared/services/stock.service';
 import { StockAlertsService } from '../../../shared/services/stock-alerts.service';
 import { CompositionService } from '../../../shared/services/composition.service';
 import { Customer } from '../../../shared/model/customer.model';
-import { CreditService, CreditEligibility, PAYMENT_METHODS, PaymentType } from '../../../shared/services/credit.service';
+import { CreditService, CreditEligibility, PaymentType } from '../../../shared/services/credit.service';
 import { PromotionsService } from '../../../shared/services/promotions.service';
 import { ProfitBubbleService } from '../../../shared/services/profit-bubble.service';
 import { forkJoin, of } from 'rxjs';
@@ -24,6 +24,7 @@ import { BusinessModulesService } from '../../../shared/services/business-module
 import { amountMatches, readPaymentProof } from '../../../shared/utils/payment-proof-ocr';
 import { PaymentReferencesService } from '../../../shared/services/payment-references.service';
 import { firstValueFrom } from 'rxjs';
+import { CashService, MethodOption, methodOptions } from '../../../shared/services/cash.service';
 
 interface OrderItem {
   id: string;
@@ -118,7 +119,42 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   productSearchTerm = '';
   
   // Forma de pago
-  readonly paymentMethods = PAYMENT_METHODS;
+  /** Medios configurados en Configuración → Medios de pago (o los tipos base). */
+  paymentMethods: MethodOption[] = methodOptions(null);
+  /** Medio elegido (id configurado o tipo base); paymentMethod guarda su tipo. */
+  paymentKey = 'EFECTIVO';
+  private readonly cash = inject(CashService);
+  /** null: aún no se sabe; false: no hay caja abierta (la venta no queda en ningún cierre). */
+  cashOpen: boolean | null = null;
+
+  selectMethod(m: MethodOption): void {
+    this.paymentKey = m.key;
+    this.paymentMethod = m.kind;
+  }
+
+  private option(key: string): MethodOption | undefined {
+    return this.paymentMethods.find((m) => m.key === key);
+  }
+
+  /** Algún medio elegido pide el n° de aprobación (y aún no está escrito). */
+  get referenceRequired(): boolean {
+    if (this.paymentType !== 'CONTADO') return false;
+    const keys = this.splitOn ? this.splitParts.map((p) => p.key) : [this.paymentKey];
+    return keys.some((k) => this.option(k)?.requiresReference);
+  }
+
+  private loadPaymentSetup(): void {
+    this.cash.listMethods().subscribe({
+      next: (list) => {
+        this.paymentMethods = methodOptions(list);
+        // El medio por defecto: el primer efectivo activo, o el primero de la lista
+        const first = this.paymentMethods.find((m) => m.kind === 'EFECTIVO') || this.paymentMethods[0];
+        if (first && !this.option(this.paymentKey)) this.selectMethod(first);
+      },
+      error: () => (this.paymentMethods = methodOptions(null)),
+    });
+    this.cash.current().subscribe({ next: (c) => (this.cashOpen = !!c.session), error: () => (this.cashOpen = null) });
+  }
   /** Volante del datáfono / comprobante (opcional) de un pago de contado no en efectivo. */
   proofFile: File | null = null;
   proofReference = '';
@@ -129,13 +165,20 @@ export class SaleFormComponent implements OnInit, OnDestroy {
 
   // ── Pago dividido (ej. una parte en efectivo y otra por transferencia) ──
   splitOn = false;
-  splitParts: { method: string; amount: number | null }[] = [];
+  splitParts: { key: string; method: string; amount: number | null }[] = [];
 
   startSplit(): void {
     const total = Number(this.orderData.total) || 0;
-    const other = this.paymentMethod !== 'EFECTIVO' ? this.paymentMethod : 'TRANSFERENCIA';
-    this.splitParts = [{ method: 'EFECTIVO', amount: null }, { method: other, amount: total || null }];
+    const cash = this.paymentMethods.find((m) => m.kind === 'EFECTIVO') || this.paymentMethods[0];
+    const current = this.option(this.paymentKey);
+    const other = current && current.key !== cash.key ? current : this.paymentMethods.find((m) => m.key !== cash.key) || cash;
+    this.splitParts = [{ key: cash.key, method: cash.kind, amount: null }, { key: other.key, method: other.kind, amount: total || null }];
     this.splitOn = true;
+  }
+
+  setPartMethod(part: { key: string; method: string }, key: string): void {
+    part.key = key;
+    part.method = this.option(key)?.kind || key;
   }
 
   stopSplit(): void {
@@ -144,9 +187,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   }
 
   addSplit(): void {
-    const used = new Set(this.splitParts.map((p) => p.method));
-    const next = this.paymentMethods.find((m) => !used.has(m.value))?.value || 'OTRO';
-    this.splitParts.push({ method: next, amount: this.splitDiff > 0 ? this.splitDiff : null });
+    const used = new Set(this.splitParts.map((p) => p.key));
+    const next = this.paymentMethods.find((m) => !used.has(m.key)) || this.paymentMethods[this.paymentMethods.length - 1];
+    this.splitParts.push({ key: next.key, method: next.kind, amount: this.splitDiff > 0 ? this.splitDiff : null });
   }
 
   removeSplit(i: number): void {
@@ -171,7 +214,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
 
   get splitValid(): boolean {
     return this.splitParts.length >= 2 && this.splitParts.every((p) => Number(p.amount) > 0)
-      && new Set(this.splitParts.map((p) => p.method)).size === this.splitParts.length && this.splitDiff === 0;
+      && new Set(this.splitParts.map((p) => p.key)).size === this.splitParts.length && this.splitDiff === 0;
   }
 
   onProofFile(event: Event): void {
@@ -382,6 +425,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     this.loadBarcodes();
     // Impuesto del período activo (sin parámetro, ninguno)
     this.taxService.info().subscribe((t) => { this.taxLabel = t.label; this.taxPercent = t.percent; this.updateTotals(); });
+    this.loadPaymentSetup();
   }
 
   loadCustomers(): void {
@@ -848,6 +892,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     if (this.paymentType === 'CONTADO' && this.splitOn && !this.splitValid) return false;
     if (!this.saleDateValid) return false;
     if (this.paymentType === 'CREDITO') return this.canUseCredit && !this.exceedsCredit;
+    if (this.referenceRequired && !this.proofReference.trim()) return false;
     return !!this.paymentMethod;
   }
 
@@ -892,8 +937,16 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       customerId: this.orderData.customerId || undefined,
       paymentType: this.paymentType,
       paymentMethod: this.paymentType === 'CONTADO' ? this.paymentMethod : undefined,
+      paymentMethodId: this.paymentType === 'CONTADO' && !this.splitOn ? this.option(this.paymentKey)?.id || undefined : undefined,
+      paymentReference: this.paymentType === 'CONTADO' && this.proofReference.trim() ? this.proofReference.trim() : undefined,
       payments: this.paymentType === 'CONTADO' && this.splitOn
-        ? this.splitParts.map((p) => ({ method: p.method, amount: Number(p.amount) || 0 })) : undefined,
+        ? this.splitParts.map((p) => ({
+            method: p.method,
+            amount: Number(p.amount) || 0,
+            methodId: this.option(p.key)?.id || undefined,
+            // El n° de aprobación va con la parte que no es en efectivo
+            reference: p.method !== 'EFECTIVO' && this.proofReference.trim() ? this.proofReference.trim() : undefined,
+          })) : undefined,
       // productId por ítem: el backend valida y descuenta stock de TODOS
       items: this.orderData.items.map(i => ({ ...i, productName: i.product })),
       subtotal: Number(this.orderData.subtotal),
@@ -973,6 +1026,8 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   resetForm(): void {
     this.paymentType = 'CONTADO';
     this.paymentMethod = 'EFECTIVO';
+    const cashOpt = this.paymentMethods.find((m) => m.kind === 'EFECTIVO');
+    if (cashOpt) this.selectMethod(cashOpt);
     this.creditInfo = null;
     this.saleDate = localDay(new Date());
     this.orderData = {
