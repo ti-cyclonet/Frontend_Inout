@@ -192,6 +192,8 @@ export class CommercialComponent {
     this.showSaleModal = true;
     this.saleForm?.loadCustomers();
     this.saleForm?.loadProducts();
+    // La caja pudo abrirse o cerrarse, y los medios de pago cambiar, desde que se montó el formulario
+    this.saleForm?.loadPaymentSetup();
   }
 
   onSaleCreated(): void {
