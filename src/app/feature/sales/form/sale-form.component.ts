@@ -143,7 +143,8 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     return keys.some((k) => this.option(k)?.requiresReference);
   }
 
-  private loadPaymentSetup(): void {
+  /** Medios de pago activos y si hay caja abierta. El formulario vive montado: se vuelve a pedir al abrir cada venta. */
+  loadPaymentSetup(): void {
     this.cash.listMethods().subscribe({
       next: (list) => {
         this.paymentMethods = methodOptions(list);
