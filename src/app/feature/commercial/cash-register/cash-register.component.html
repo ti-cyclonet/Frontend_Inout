@@ -1,0 +1,161 @@
+<div class="cr">
+  <p class="cr-muted" *ngIf="loading && !current">Cargando caja…</p>
+
+  <!-- Sin caja abierta: abrir -->
+  <section class="cr-card cr-open" *ngIf="current && !session">
+    <h3 class="cr-h">Abrir caja</h3>
+    <p class="cr-help">
+      Abre la caja al empezar el turno con el efectivo que tienes para dar vueltas (la <strong>base</strong>). Las ventas, abonos y pagos de pedidos
+      que registres quedan en tu caja, y al cerrar InOut te dice cuánto efectivo debe haber.
+    </p>
+    <form class="cr-open-form" *ngIf="canOperate" (ngSubmit)="openCash()">
+      <label>Caja
+        <input class="form-control" name="reg" [(ngModel)]="registerName" maxlength="60" placeholder="Caja principal">
+      </label>
+      <label>Base en efectivo
+        <input class="form-control" type="number" name="base" [(ngModel)]="openingCash" min="0" step="1" placeholder="Ej. 100000">
+      </label>
+      <button type="submit" class="btn btn-primary" [disabled]="busy">Abrir caja</button>
+    </form>
+    <p class="cr-muted" *ngIf="!canOperate">Tu rol solo puede consultar las cajas.</p>
+    <div class="cr-others" *ngIf="othersOpen.length">
+      <strong>Cajas abiertas en el negocio:</strong>
+      <span *ngFor="let o of othersOpen">{{ o.registerName }} ({{ o.code }}) · {{ o.openedByEmail || '—' }} desde {{ when(o.openedAt) }}</span>
+    </div>
+  </section>
+
+  <!-- Caja abierta -->
+  <ng-container *ngIf="session && s as sum">
+    <section class="cr-card cr-head">
+      <div>
+        <h3 class="cr-h">{{ session.registerName }} <span class="cr-code">{{ session.code }}</span> <span class="cr-badge">Abierta</span></h3>
+        <p class="cr-muted">Abrió {{ session.openedByEmail || '—' }} · {{ when(session.openedAt) }} · base {{ money(session.openingCash) }}</p>
+        <p class="cr-muted" *ngIf="current && !current.ownsSession">Es la única caja abierta del negocio: lo que registres queda en ella.</p>
+      </div>
+      <div class="cr-actions" *ngIf="canOperate">
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy" (click)="movement('RETIRO')">Retiro</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy" (click)="movement('GASTO')">Gasto</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="busy" (click)="movement('INGRESO')">Ingreso</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy" (click)="cutX()">Corte X</button>
+        <button type="button" class="btn btn-primary btn-sm" [disabled]="busy" (click)="closeCash()">Cerrar caja (Z)</button>
+      </div>
+    </section>
+
+    <div class="cr-kpis">
+      <div class="cr-kpi"><span>Ventas</span><strong>{{ money(sum.sales.total) }}</strong><small>{{ sum.sales.count }} factura{{ sum.sales.count === 1 ? '' : 's' }}</small></div>
+      <div class="cr-kpi"><span>Total cobrado</span><strong>{{ money(sum.collected) }}</strong><small>ventas de contado, abonos y pedidos</small></div>
+      <div class="cr-kpi cr-kpi-main"><span>Efectivo esperado</span><strong>{{ money(sum.expectedCash) }}</strong><small>lo que debe haber en el cajón</small></div>
+      <div class="cr-kpi" *ngIf="sum.commissionTotal"><span>Comisión estimada</span><strong>{{ money(sum.commissionTotal) }}</strong><small>datáfonos y plataformas</small></div>
+    </div>
+
+    <div class="cr-grid">
+      <section class="cr-card">
+        <h4 class="cr-h4">Por medio de pago</h4>
+        <p class="cr-muted" *ngIf="!sum.byMethod.length">Aún no hay cobros en esta caja.</p>
+        <table class="cr-table" *ngIf="sum.byMethod.length">
+          <thead><tr><th>Medio</th><th class="r">Cobros</th><th class="r">Valor</th><th class="r">Comisión</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let m of sum.byMethod"><td>{{ m.name }}</td><td class="r">{{ m.count }}</td><td class="r">{{ money(m.amount) }}</td><td class="r">{{ m.commission ? money(m.commission) : '—' }}</td></tr>
+          </tbody>
+          <tfoot><tr><td>Total</td><td></td><td class="r">{{ money(sum.collected) }}</td><td class="r">{{ sum.commissionTotal ? money(sum.commissionTotal) : '—' }}</td></tr></tfoot>
+        </table>
+      </section>
+
+      <section class="cr-card">
+        <h4 class="cr-h4">Efectivo</h4>
+        <table class="cr-table cr-cash">
+          <tr><td>Base</td><td class="r">{{ money(sum.openingCash) }}</td></tr>
+          <tr><td>+ Cobrado en efectivo</td><td class="r">{{ money(sum.cashIn) }}</td></tr>
+          <tr><td>+ Ingresos</td><td class="r">{{ money(sum.movements.deposits) }}</td></tr>
+          <tr><td>− Retiros</td><td class="r">{{ money(sum.movements.withdrawals) }}</td></tr>
+          <tr><td>− Gastos</td><td class="r">{{ money(sum.movements.expenses) }}</td></tr>
+          <tr class="cr-total"><td>Debe haber</td><td class="r">{{ money(sum.expectedCash) }}</td></tr>
+        </table>
+        <ul class="cr-facts">
+          <li *ngIf="sum.sales.creditCount">Ventas a crédito: {{ sum.sales.creditCount }} por {{ money(sum.sales.creditTotal) }} (no entran a la caja)</li>
+          <li *ngIf="sum.sales.voidedCount">Anuladas: {{ sum.sales.voidedCount }} por {{ money(sum.sales.voidedTotal) }}</li>
+          <li *ngIf="sum.creditPayments.count">Abonos de cartera: {{ sum.creditPayments.count }} por {{ money(sum.creditPayments.total) }}</li>
+          <li *ngIf="sum.orderPayments.count">Pagos de pedidos: {{ sum.orderPayments.count }} por {{ money(sum.orderPayments.total) }}</li>
+          <li *ngIf="sum.sales.firstInvoice">Facturas {{ sum.sales.firstInvoice }} a {{ sum.sales.lastInvoice }}</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="cr-card" *ngIf="session.movements.length || session.cuts.length">
+      <h4 class="cr-h4">Movimientos y cortes</h4>
+      <table class="cr-table">
+        <thead><tr><th>Hora</th><th>Documento</th><th>Detalle</th><th class="r">Valor</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let m of session.movements">
+            <td>{{ when(m.createdAt) }}</td>
+            <td>{{ m.code }} · {{ movementLabels[m.type] }}</td>
+            <td>{{ m.reason }}<span class="cr-muted" *ngIf="m.person"> · {{ m.person }}</span></td>
+            <td class="r">{{ m.type === 'INGRESO' ? '+' : '−' }}{{ money(m.amount) }}</td>
+            <td class="r"><button type="button" class="btn btn-link btn-sm" (click)="printMovement(m, session)">Imprimir</button></td>
+          </tr>
+          <tr *ngFor="let c of session.cuts">
+            <td>{{ when(c.createdAt) }}</td>
+            <td>Corte {{ c.kind }}{{ c.kind === 'X' ? c.number : '' }}</td>
+            <td>Esperado {{ money(c.expectedCash) }}<span *ngIf="c.countedCash !== null"> · contado {{ money(c.countedCash) }}</span></td>
+            <td class="r" [ngClass]="diffClass(c.difference)">{{ diffText(c.difference) }}</td>
+            <td class="r"><button type="button" class="btn btn-link btn-sm" (click)="printCut(c, session)">Imprimir</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="cr-others" *ngIf="othersOpen.length">
+      <strong>Otras cajas abiertas:</strong>
+      <span *ngFor="let o of othersOpen">{{ o.registerName }} ({{ o.code }}) · {{ o.openedByEmail || '—' }}</span>
+    </div>
+  </ng-container>
+
+  <!-- Historial -->
+  <section class="cr-card" *ngIf="history.length">
+    <h4 class="cr-h4">Cajas de los últimos 31 días</h4>
+    <div class="cr-scroll">
+      <table class="cr-table">
+        <thead><tr><th>Caja</th><th>Abrió</th><th>Apertura</th><th>Cierre</th><th class="r">Cobrado</th><th class="r">Esperado</th><th class="r">Contado</th><th class="r">Diferencia</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let h of history">
+            <td>{{ h.registerName }} <span class="cr-code">{{ h.code }}</span></td>
+            <td>{{ h.openedByEmail || '—' }}</td>
+            <td>{{ when(h.openedAt) }}</td>
+            <td>{{ h.status === 'OPEN' ? 'Abierta' : when(h.closedAt) }}</td>
+            <td class="r">{{ h.collected === null || h.collected === undefined ? '—' : money(h.collected) }}</td>
+            <td class="r">{{ h.expectedCash === null ? '—' : money(h.expectedCash) }}</td>
+            <td class="r">{{ h.countedCash === null ? '—' : money(h.countedCash) }}</td>
+            <td class="r" [ngClass]="diffClass(h.difference)">{{ diffText(h.difference) }}</td>
+            <td class="r"><button type="button" class="btn btn-link btn-sm" (click)="view(h)">Ver</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Detalle de una caja del historial -->
+  <div class="cr-modal" *ngIf="viewing" role="dialog" aria-modal="true" [attr.aria-label]="'Caja ' + viewing.code">
+    <div class="cr-modal-box">
+      <div class="cr-modal-head">
+        <h4 class="cr-h4">{{ viewing.registerName }} <span class="cr-code">{{ viewing.code }}</span></h4>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="viewing = null"></button>
+      </div>
+      <p class="cr-muted">Abrió {{ viewing.openedByEmail || '—' }} · {{ when(viewing.openedAt) }}<span *ngIf="viewing.closedAt"> · cerró {{ viewing.closedByEmail || '—' }} · {{ when(viewing.closedAt) }}</span></p>
+      <table class="cr-table">
+        <thead><tr><th>Medio</th><th class="r">Cobros</th><th class="r">Valor</th></tr></thead>
+        <tbody><tr *ngFor="let m of viewing.summary.byMethod"><td>{{ m.name }}</td><td class="r">{{ m.count }}</td><td class="r">{{ money(m.amount) }}</td></tr></tbody>
+        <tfoot><tr><td>Total cobrado</td><td></td><td class="r">{{ money(viewing.summary.collected) }}</td></tr></tfoot>
+      </table>
+      <table class="cr-table cr-cash">
+        <tr><td>Efectivo esperado</td><td class="r">{{ money(viewing.summary.expectedCash) }}</td></tr>
+        <tr *ngIf="viewing.countedCash !== null"><td>Contado</td><td class="r">{{ money(viewing.countedCash) }}</td></tr>
+        <tr *ngIf="viewing.difference !== null"><td>Diferencia</td><td class="r" [ngClass]="diffClass(viewing.difference)">{{ diffText(viewing.difference) }}</td></tr>
+      </table>
+      <p class="cr-muted" *ngIf="viewing.notes">Obs.: {{ viewing.notes }}</p>
+      <div class="cr-modal-actions">
+        <button type="button" class="btn btn-outline-primary btn-sm" *ngFor="let c of viewing.cuts" (click)="printCut(c, viewing)">Imprimir {{ c.kind }}{{ c.kind === 'X' ? c.number : '' }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" *ngFor="let m of viewing.movements" (click)="printMovement(m, viewing)">Recibo {{ m.code }}</button>
+      </div>
+    </div>
+  </div>
+</div>

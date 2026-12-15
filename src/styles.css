@@ -189,3 +189,11 @@ body.inout-bottom-nav .shotra-fab {
 /* Panel comercial: botón "Destacar mi tienda" (destacado pagado en CycloNet Market) */
 .pk-featured-btn { margin-left: auto; padding: 6px 12px; border: 0; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: #451a03; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 6px 14px -8px rgba(180, 83, 9, 0.8); cursor: pointer; white-space: nowrap; }
 .pk-featured-btn:hover { filter: brightness(1.05); }
+
+/* Caja (diálogos de retiro, corte X y cierre Z) */
+.cr-swal-hint { font-size: 0.85rem; color: #475569; margin: 0 0 8px; text-align: left; }
+.cr-swal-label { display: block; font-size: 0.8rem; font-weight: 600; color: #334155; text-align: left; margin: 8px 0 2px; }
+.cr-swal-input { width: 100% !important; margin: 0 !important; box-sizing: border-box; }
+.cr-swal-diff { font-size: 0.9rem; font-weight: 700; margin: 6px 0 0; min-height: 1.2em; text-align: left; }
+.cr-swal-diff.ok { color: #166534; }
+.cr-swal-diff.off { color: #b91c1c; }
