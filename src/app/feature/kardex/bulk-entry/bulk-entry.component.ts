@@ -15,6 +15,9 @@ import Swal from 'sweetalert2';
 import { BarcodesService, normalizeBarcode } from '../../../shared/services/barcodes.service';
 import { BarcodeScanner } from '../../../shared/utils/barcode-scanner';
 import { environment } from '../../../../environments/environment';
+import { PayablesService, dueDateOf } from '../../../shared/services/payables.service';
+import { CashService } from '../../../shared/services/cash.service';
+import { paySupplierInvoice } from '../../../shared/utils/supplier-payment-dialog';
 
 interface BulkItem {
   materialId: string;
@@ -33,6 +36,10 @@ interface PurchaseDraft {
   documentNumber: string;
   purchaseDate: string;
   items: BulkItem[];
+  paymentTermDays?: number;
+  discount?: number;
+  tax?: number;
+  charges?: number;
 }
 
 /** Un borrador más viejo que esto ya no se ofrece. */
@@ -92,6 +99,12 @@ export class BulkEntryComponent implements OnInit {
   items: BulkItem[] = [];
   submitting = false;
 
+  // Encabezado de la factura del proveedor
+  paymentTermDays = 0;
+  discount = 0;
+  tax = 0;
+  charges = 0;
+
   private baseUrl = `${environment.apiUrl}/purchases`;
 
   // Borrador: se guarda en cada cambio y se ofrece al volver
@@ -116,6 +129,8 @@ export class BulkEntryComponent implements OnInit {
     private categoryService: CategoryService,
     private warehousesService: WarehousesService,
     private barcodesService: BarcodesService,
+    private payables: PayablesService,
+    private cash: CashService,
     private host: ElementRef<HTMLElement>
   ) {}
 
@@ -156,6 +171,7 @@ export class BulkEntryComponent implements OnInit {
   selectSupplier(supplier: Supplier): void {
     this.selectedSupplier = supplier;
     this.supplierSearch = supplier.name;
+    this.paymentTermDays = supplier.paymentTermDays || 0;
     this.showSupplierDropdown = false;
     this.saveDraft();
   }
@@ -471,7 +487,11 @@ export class BulkEntryComponent implements OnInit {
         supplier: this.selectedSupplier,
         documentNumber: this.documentNumber,
         purchaseDate: this.purchaseDate,
-        items: this.items
+        items: this.items,
+        paymentTermDays: this.paymentTermDays,
+        discount: this.discount,
+        tax: this.tax,
+        charges: this.charges
       };
       localStorage.setItem(this.draftKey(), JSON.stringify(draft));
     } catch { /* sin almacenamiento: la compra sigue en pantalla */ }
@@ -490,6 +510,10 @@ export class BulkEntryComponent implements OnInit {
     this.documentNumber = d.documentNumber || '';
     this.purchaseDate = d.purchaseDate || this.purchaseDate;
     this.items = Array.isArray(d.items) ? d.items : [];
+    this.paymentTermDays = d.paymentTermDays ?? d.supplier?.paymentTermDays ?? 0;
+    this.discount = d.discount || 0;
+    this.tax = d.tax || 0;
+    this.charges = d.charges || 0;
     this.saveDraft();
   }
 
@@ -510,37 +534,56 @@ export class BulkEntryComponent implements OnInit {
     return this.items.reduce((sum, item) => sum + item.total, 0);
   }
 
+  /** Total de la factura: subtotal − descuento + IVA + otros cargos. */
+  get invoiceTotal(): number {
+    return Math.round((this.grandTotal - (+this.discount || 0) + (+this.tax || 0) + (+this.charges || 0)) * 100) / 100;
+  }
+
+  get dueDate(): string {
+    return dueDateOf(this.purchaseDate, this.paymentTermDays);
+  }
+
+  /** Lo que impide registrar la factura, o '' si está lista. */
+  get headerError(): string {
+    if ([this.discount, this.tax, this.charges].some((v) => (+v || 0) < 0)) return 'Descuento, IVA y cargos no pueden ser negativos.';
+    if ((+this.discount || 0) > this.grandTotal) return 'El descuento no puede pasar del subtotal.';
+    const t = +this.paymentTermDays;
+    if (!Number.isInteger(t) || t < 0 || t > 365) return 'El plazo va de 0 a 365 días.';
+    return '';
+  }
+
   get totalQuantity(): number {
     return this.items.reduce((sum, item) => sum + item.quantity, 0);
   }
 
   // --- Submit ---
   canSubmit(): boolean {
-    return !!(this.selectedSupplier && this.documentNumber && this.purchaseDate && this.items.length > 0);
+    return !!(this.selectedSupplier && this.documentNumber?.trim() && this.purchaseDate && this.items.length > 0 && !this.headerError);
   }
 
   onSubmit(): void {
     if (!this.canSubmit() || this.submitting) return;
     this.submitting = true;
 
-    const payload = {
+    this.payables.create({
       supplierId: this.selectedSupplier!.id,
+      supplierInvoiceNumber: this.documentNumber.trim(),
       date: this.purchaseDate,
-      document: this.documentNumber,
+      paymentTermDays: +this.paymentTermDays || 0,
+      discount: +this.discount || 0,
+      tax: +this.tax || 0,
+      charges: +this.charges || 0,
       items: this.items.map(item => ({
         materialId: item.materialId,
-        materialName: item.materialName,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        expirationDate: item.expirationDate || null
+        expirationDate: item.expirationDate || undefined
       }))
-    };
-
-    this.http.post(`${this.baseUrl}/bulk`, payload).subscribe({
-      next: (response: any) => {
+    }).subscribe({
+      next: (invoice) => {
         this.submitting = false;
 
-        // Guardar datos para el comprobante antes de resetear
+        // Datos del comprobante antes de limpiar el formulario
         const receiptData = {
           document: this.documentNumber,
           date: this.purchaseDate,
@@ -552,29 +595,37 @@ export class BulkEntryComponent implements OnInit {
             unitPrice: item.unitPrice,
             total: item.total
           })),
-          grandTotal: this.grandTotal
+          grandTotal: invoice.total
         };
+        const count = this.items.length;
 
         this.resetForm();
         this.loadMaterials();
 
+        const due = invoice.paymentTermDays
+          ? `Vence el <strong>${invoice.dueDate.split('-').reverse().join('/')}</strong> (${invoice.paymentTermDays} días).`
+          : 'De contado: vence hoy.';
         Swal.fire({
           icon: 'success',
-          title: 'Entrada registrada',
-          html: `Se registraron <strong>${response.count}</strong> materiales del documento <strong>${response.document}</strong>`,
+          title: `Compra ${invoice.code} registrada`,
+          html: `Entraron <strong>${count}</strong> material(es) de la factura <strong>${invoice.supplierInvoiceNumber}</strong>.`
+            + `<br>Total por pagar: <strong>${this.formatCurrency(invoice.total)}</strong>. ${due}`,
           confirmButtonColor: '#0066CC',
+          showDenyButton: invoice.total > 0,
+          denyButtonColor: '#16a34a',
           showCancelButton: true,
-          confirmButtonText: '📄 Descargar Comprobante',
+          confirmButtonText: '📄 Comprobante',
+          denyButtonText: '💵 Pagar ahora',
           cancelButtonText: 'Cerrar'
         }).then((result) => {
-          if (result.isConfirmed) {
-            this.documentsService.generatePurchaseReceipt(receiptData);
-          }
+          if (result.isConfirmed) this.documentsService.generatePurchaseReceipt(receiptData);
+          if (result.isDenied) paySupplierInvoice(invoice, this.payables, this.cash);
         });
       },
       error: (err) => {
         this.submitting = false;
-        Swal.fire({ icon: 'error', title: 'Error', text: err.error?.message || 'No se pudo registrar la entrada grupal' });
+        const msg = err.error?.message;
+        Swal.fire({ icon: 'error', title: 'No se registró la compra', text: (Array.isArray(msg) ? msg.join(' ') : msg) || 'No se pudo registrar la compra' });
       }
     });
   }
@@ -586,6 +637,10 @@ export class BulkEntryComponent implements OnInit {
     this.supplierSearch = '';
     this.documentNumber = '';
     this.purchaseDate = new Date().toISOString().split('T')[0];
+    this.paymentTermDays = 0;
+    this.discount = 0;
+    this.tax = 0;
+    this.charges = 0;
     this.resetCurrentItem();
   }
 

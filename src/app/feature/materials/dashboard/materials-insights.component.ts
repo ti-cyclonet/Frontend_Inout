@@ -25,7 +25,7 @@ interface MaterialsPanel {
 
 const REASONS: Record<string, string> = {
   PURCHASE: 'Compra', PRODUCTION: 'Producción', ADJUSTMENT: 'Ajuste', OPENING_BALANCE: 'Saldo inicial', TRANSFORMED_MATERIAL: 'Material compuesto', SALE: 'Venta',
-  TRANSFER: 'Traslado', COUNT: 'Conteo físico', RETURN: 'Devolución',
+  TRANSFER: 'Traslado', COUNT: 'Conteo físico', RETURN: 'Devolución', PURCHASE_VOID: 'Compra anulada',
 };
 
 /** Indicadores del panel de Materiales (GET /dashboard/materials), en vivo. */

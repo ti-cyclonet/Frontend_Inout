@@ -1243,6 +1243,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
     const labels: Record<string, string> = {
       'ADJUSTMENT': 'Ajuste de inventario',
       'OPENING_BALANCE': 'Saldo inicial',
+      'PURCHASE_VOID': 'Compra anulada',
       'DAMAGE': 'Merma / Daño',
       'RETURN': 'Devolución a proveedor',
       'INTERNAL_USE': 'Consumo interno',

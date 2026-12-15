@@ -54,6 +54,19 @@
 .supplier-field { flex: 2; min-width: 200px; }
 .document-field { flex: 1; min-width: 150px; }
 .date-field { flex: 0 0 150px; }
+.term-field { flex: 0 0 110px; position: relative; }
+.due-hint { position: absolute; left: 0; top: 100%; font-size: 0.68rem; color: #6b7280; white-space: nowrap; }
+
+/* Totales de la factura del proveedor */
+.invoice-totals {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 0.75rem;
+  padding: 0.75rem 0; font-size: 0.75rem; color: #374151;
+}
+.invoice-totals label { display: flex; flex-direction: column; gap: 2px; width: 130px; font-weight: 600; }
+.invoice-total { display: flex; flex-direction: column; align-items: flex-end; min-width: 150px; }
+.invoice-total span { font-size: 0.72rem; color: #6b7280; }
+.invoice-total strong { font-size: 1.15rem; color: #0066CC; }
+.invoice-error { flex-basis: 100%; text-align: right; color: #dc2626; font-size: 0.78rem; }
 .btn-new-supplier-field { align-self: flex-end; }
 
 .search-label {
@@ -314,7 +327,9 @@
   .bulk-card { margin: 0.5rem; margin-bottom: 3rem; }
   .search-section { padding: 0.75rem; }
   .search-row { flex-direction: column; }
-  .supplier-field, .document-field, .date-field { flex: none; width: 100%; min-width: 0; }
+  .supplier-field, .document-field, .date-field, .term-field { flex: none; width: 100%; min-width: 0; }
+  .due-hint { position: static; }
+  .invoice-totals label { width: calc(50% - 0.4rem); }
   .add-material-row { flex-direction: column; }
   .material-search-field, .qty-field, .price-field, .unit-price-field, .exp-field { flex: none; width: 100%; min-width: 0; }
   .supplier-grid { grid-template-columns: 1fr; }
