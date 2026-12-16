@@ -34,6 +34,9 @@ export interface Sale {
   paymentMethod?: string | null;
   strVoidReason?: string | null;
   strVoidedBy?: string | null;
+  /** Vendedor (usuario de Authoriza) y su nombre al vender. */
+  strSellerId?: string | null;
+  strSellerName?: string | null;
 }
 
 export interface SaleItem {
@@ -67,6 +70,9 @@ export interface CreateSaleDto {
   /** N° de aprobación o referencia del pago. */
   paymentReference?: string;
   payments?: { method: string; amount: number; methodId?: string; reference?: string }[];
+  /** Vendedor (usuario del negocio); si no va, es quien registra la venta. */
+  sellerId?: string;
+  sellerName?: string;
 }
 
 @Injectable({

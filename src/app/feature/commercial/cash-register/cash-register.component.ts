@@ -268,6 +268,8 @@ export class CashRegisterComponent implements OnInit {
         <tr class="t"><td>Total cobrado</td><td class="r">${money(s.collected)}</td></tr>
         ${s.commissionTotal ? `<tr><td>Comisión estimada</td><td class="r">${money(s.commissionTotal)}</td></tr>` : ''}
       </table>
+      ${s.bySeller?.length ? `<h2>Por vendedor</h2>
+      <table>${rows(s.bySeller.map((v) => [`${v.name} (${v.count})`, money(v.total)] as [string, string]))}</table>` : ''}
       <h2>Efectivo</h2>
       <table>${rows([
         ['Base', money(s.openingCash)],
