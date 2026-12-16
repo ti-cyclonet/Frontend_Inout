@@ -644,3 +644,15 @@
 /* Soporte de pago ya usado en otra transacción */
 .proof-dup { display: block; margin-top: 0.35rem; color: #b91c1c; font-weight: 600; font-size: 0.8rem; }
 .cash-warn { display: flex; align-items: center; gap: 6px; margin: 0.5rem 0; padding: 0.45rem 0.7rem; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 0.82rem; box-shadow: inset 0 0 0 1px #fde68a; }
+
+/* Puntos de fidelización */
+.points-box { margin: 0.6rem 0; padding: 0.6rem 0.75rem; border-radius: 10px; background: #fff8e6; box-shadow: inset 0 0 0 1px #fde3a7; }
+.points-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.88rem; color: #78350f; }
+.points-head svg { fill: #f59e0b; flex-shrink: 0; }
+.points-head small { color: #92400e; }
+.points-toggle { margin: 0 0 0 auto; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; color: #92400e; cursor: pointer; }
+.points-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.85rem; color: #78350f; }
+.points-row .form-control { width: 120px; height: 36px; }
+.points-max { border: 0; background: none; padding: 0; color: #b45309; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.points-note { display: block; margin-top: 0.35rem; font-size: 0.78rem; color: #92400e; }
+.points-err { display: block; margin-top: 0.35rem; font-size: 0.78rem; color: #b91c1c; }

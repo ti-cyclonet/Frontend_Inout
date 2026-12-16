@@ -15,10 +15,11 @@ import { InfoTipComponent } from '../../shared/components/info-tip/info-tip.comp
 import { BusinessModules, BusinessModulesService, ModuleKey } from '../../shared/services/business-modules.service';
 
 import { PaymentMethodsSettingsComponent } from './payment-methods-settings.component';
+import { LoyaltySettingsComponent } from './loyalty-settings.component';
 @Component({
   selector: 'app-setting',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent],
+  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent, LoyaltySettingsComponent],
   templateUrl: './setting.component.html',
   styleUrls: ['./setting.component.css']
 })
@@ -118,6 +119,7 @@ export class SettingComponent implements OnInit {
       case 'facturacion': return 'Con estos datos te factura CycloNet';
       case 'einvoicing': return 'Factura electrónica DIAN';
       case 'mediospago': return 'Datáfonos, cuentas y billeteras con su comisión';
+      case 'puntos': return 'Cuánto ganan tus clientes y cuánto vale cada punto';
       case 'preferencias': return 'Domicilios con Shotra';
       case 'periodos': return this.periodoActivo ? `Activo: ${this.periodName(this.periodoActivo)}` : 'Sin período activo';
       case 'parametros': return this.periodName(this.periodoVistaParametros || this.periodoActivo);

@@ -50,6 +50,12 @@
       Fidelidad de Clientes
     </div>
     <div class="loyalty-section">
+      <div class="loyalty-kpis" *ngIf="loyaltySummary as ls">
+        <div><span>Clientes con puntos</span><strong>{{ ls.customers }}</strong></div>
+        <div><span>Puntos por redimir</span><strong>{{ ls.points | pts }}</strong><small>{{ formatCurrency(ls.value) }}</small></div>
+        <div><span>Redimidos este mes</span><strong>{{ ls.month.redeemed | pts }}</strong><small>{{ formatCurrency(ls.month.redeemedValue) }}</small></div>
+        <div [class.warn]="ls.expiringSoon.points > 0"><span>Vencen en 30 días</span><strong>{{ ls.expiringSoon.points | pts }}</strong><small>{{ ls.expiringSoon.customers }} cliente(s)</small></div>
+      </div>
       <div class="loyalty-list" *ngIf="loyaltyRanking.length > 0">
         <div class="loyalty-item" *ngFor="let client of loyaltyRanking; let i = index">
           <div class="loyalty-rank" [class.gold]="i === 0" [class.silver]="i === 1" [class.bronze]="i === 2">
@@ -57,7 +63,8 @@
           </div>
           <div class="loyalty-info">
             <span class="loyalty-name">{{ client.name }}</span>
-            <span class="loyalty-detail">{{ client.purchases }} compras · {{ formatCurrency(client.totalSpent) }}</span>
+            <span class="loyalty-detail" *ngIf="!loyaltySummary">{{ client.purchases }} compras · {{ formatCurrency(client.totalSpent) }}</span>
+            <span class="loyalty-detail" *ngIf="loyaltySummary">Saldo que vale {{ formatCurrency(client.totalSpent) }}</span>
           </div>
           <div class="loyalty-score">
             <div class="score-bar-track">
@@ -67,7 +74,8 @@
           </div>
         </div>
       </div>
-      <p class="empty-text" *ngIf="loyaltyRanking.length === 0">Aún no hay datos de fidelidad. Los clientes acumulan puntos con cada compra.</p>
+      <p class="empty-text" *ngIf="loyaltyRanking.length === 0">{{ loyaltySummary ? 'Aún ningún cliente tiene puntos. Se suman con cada venta a un cliente registrado.' : 'Aún no hay datos de fidelidad.' }}</p>
+      <p class="empty-text" *ngIf="!loyaltySummary">Activa el programa de puntos en <strong>Configuración › Puntos de fidelización</strong> para que tus clientes acumulen y rediman puntos.</p>
     </div>
   </div>
 </div>

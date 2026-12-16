@@ -1,3 +1,4 @@
+import { PointsPipe } from '../../../shared/pipes/points.pipe';
 import { AfterViewChecked, Component, ElementRef, OnInit, OnDestroy, Output, EventEmitter, Input, NgZone, OnChanges, inject } from '@angular/core';
 import { FitRows } from '../../../shared/utils/fit-rows';
 import { CommonModule } from '@angular/common';
@@ -5,6 +6,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CustomersService } from '../../../shared/services/customers.service';
 import { Customer } from '../../../shared/model/customer.model';
+import { LoyaltyService } from '../../../shared/services/loyalty.service';
+import { PermissionsService } from '../../../shared/services/permissions.service';
+import { CustomerPointsComponent } from '../points/customer-points.component';
 
 interface CustomerFilters {
   search: string;
@@ -15,7 +19,7 @@ interface CustomerFilters {
 @Component({
   selector: 'app-customers-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PointsPipe, CommonModule, FormsModule, CustomerPointsComponent],
   templateUrl: './customers-list.component.html',
   styleUrls: ['./customers-list.component.css']
 })
@@ -56,9 +60,27 @@ export class CustomersListComponent implements OnInit, OnChanges, AfterViewCheck
     private customersService: CustomersService
   ) {}
 
+  // ── Puntos de fidelización ──
+  readonly permissions = inject(PermissionsService);
+  private readonly loyalty = inject(LoyaltyService);
+  pointsOn = false;
+  pointsById: Record<string, { balance: number; value: number }> = {};
+  pointsFor: Customer | null = null;
+
+  private loadPoints(): void {
+    const ids = this.customers.map((c) => c.id!).filter(Boolean);
+    if (!this.pointsOn || !ids.length) return;
+    this.loyalty.balances(ids).subscribe({ next: (b) => (this.pointsById = { ...this.pointsById, ...b }), error: () => {} });
+  }
+
+  pointsOf(c: Customer): number {
+    return this.pointsById[c.id!]?.balance || 0;
+  }
+
   ngOnInit(): void {
     this.loadViewMode();
     this.loadCustomers();
+    this.loyalty.settings().subscribe((s) => { this.pointsOn = !!s?.enabled; this.loadPoints(); });
   }
 
   loadViewMode(): void {
@@ -126,6 +148,7 @@ export class CustomersListComponent implements OnInit, OnChanges, AfterViewCheck
     if (this.totalPages && this.currentPage > this.totalPages) this.currentPage = this.totalPages;
     const startIndex = (this.currentPage - 1) * this.pageSize;
     this.customers = this.filteredAll.slice(startIndex, startIndex + this.pageSize);
+    this.loadPoints();
   }
 
   // ── Filas por página según el alto de la pantalla ───────────────────
@@ -243,8 +266,9 @@ export class CustomersListComponent implements OnInit, OnChanges, AfterViewCheck
     }
   }
 
+  /** Ver: los puntos del cliente (saldo, historial y ajuste). */
   viewCustomer(customer: Customer): void {
-    console.log('View customer:', customer);
+    this.pointsFor = customer;
   }
 
   trackById(index: number, customer: Customer): string {
