@@ -1,3 +1,4 @@
+import { PointsPipe } from '../../../shared/pipes/points.pipe';
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { Seller, SellersService } from '../../../shared/services/sellers.service';
 import { CommonModule } from '@angular/common';
@@ -11,6 +12,7 @@ import { StockAlertsService } from '../../../shared/services/stock-alerts.servic
 import { CompositionService } from '../../../shared/services/composition.service';
 import { Customer } from '../../../shared/model/customer.model';
 import { CreditService, CreditEligibility, PaymentType } from '../../../shared/services/credit.service';
+import { CustomerPoints, LoyaltyService, LoyaltySettings, previewEarned } from '../../../shared/services/loyalty.service';
 import { PromotionsService } from '../../../shared/services/promotions.service';
 import { ProfitBubbleService } from '../../../shared/services/profit-bubble.service';
 import { forkJoin, of } from 'rxjs';
@@ -55,7 +57,7 @@ type Product = SellableItem;
 @Component({
   selector: 'app-sale-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PointsPipe, CommonModule, FormsModule],
   templateUrl: './sale-form.component.html',
   styleUrls: ['./sale-form.component.css']
 })
@@ -161,8 +163,73 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   proofFile: File | null = null;
   proofReference = '';
   get needsProof(): boolean {
-    if (this.paymentType !== 'CONTADO') return false;
+    if (this.paymentType !== 'CONTADO' || this.payTotal <= 0) return false;
     return this.splitOn ? this.splitParts.some((p) => p.method !== 'EFECTIVO') : this.paymentMethod !== 'EFECTIVO';
+  }
+
+  // ── Puntos de fidelización del cliente ──
+  private readonly loyalty = inject(LoyaltyService);
+  loyaltySettings: LoyaltySettings | null = null;
+  points: CustomerPoints | null = null;
+  redeemOn = false;
+  redeemPoints: number | null = null;
+
+  /** Máximo de puntos que se pueden usar en esta venta. */
+  get maxRedeem(): number {
+    const p = this.points;
+    if (!p?.enabled || !p.canRedeem) return 0;
+    return Math.max(0, Math.min(p.balance, Math.floor((Number(this.orderData.total) || 0) / p.pointValue)));
+  }
+
+  get redeemActive(): boolean {
+    return this.paymentType === 'CONTADO' && this.redeemOn && Number(this.redeemPoints) > 0;
+  }
+
+  get redeemValue(): number {
+    return this.redeemActive && this.points ? Math.round(Number(this.redeemPoints) * this.points.pointValue * 100) / 100 : 0;
+  }
+
+  /** Error de los puntos a redimir, o null. */
+  get redeemError(): string | null {
+    if (!this.redeemOn || this.paymentType !== 'CONTADO' || !this.points) return null;
+    const n = Number(this.redeemPoints);
+    if (!Number.isInteger(n) || n <= 0) return 'Escribe cuántos puntos usa.';
+    if (n < this.points.minRedeem) return `Se pueden redimir desde ${this.points.minRedeem} puntos.`;
+    if (n > this.maxRedeem) return `El máximo en esta venta es ${this.maxRedeem} puntos.`;
+    return null;
+  }
+
+  /** Lo que se paga con dinero (el total menos lo pagado con puntos). */
+  get payTotal(): number {
+    return Math.max(0, Math.round(((Number(this.orderData.total) || 0) - this.redeemValue) * 100) / 100);
+  }
+
+  /** Puntos que ganaría el cliente con esta venta. */
+  get earnPreview(): number {
+    return this.orderData.customerId ? previewEarned(this.payTotal, this.loyaltySettings) : 0;
+  }
+
+  private loadPoints(): void {
+    this.points = null;
+    this.redeemOn = false;
+    this.redeemPoints = null;
+    const id = this.orderData.customerId;
+    if (!id || !this.loyaltySettings?.enabled) return;
+    this.loyalty.customer(id).subscribe({
+      next: (p) => { if (this.orderData.customerId === id) this.points = p; },
+      error: () => (this.points = null),
+    });
+  }
+
+  toggleRedeem(on: boolean): void {
+    this.redeemOn = on;
+    this.redeemPoints = on ? this.maxRedeem || null : null;
+    if (this.splitOn) this.stopSplit();
+  }
+
+  useMaxPoints(): void {
+    this.redeemPoints = this.maxRedeem || null;
+    if (this.splitOn) this.stopSplit();
   }
 
   // ── Pago dividido (ej. una parte en efectivo y otra por transferencia) ──
@@ -170,7 +237,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   splitParts: { key: string; method: string; amount: number | null }[] = [];
 
   startSplit(): void {
-    const total = Number(this.orderData.total) || 0;
+    const total = this.payTotal;
     const cash = this.paymentMethods.find((m) => m.kind === 'EFECTIVO') || this.paymentMethods[0];
     const current = this.option(this.paymentKey);
     const other = current && current.key !== cash.key ? current : this.paymentMethods.find((m) => m.key !== cash.key) || cash;
@@ -203,14 +270,14 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     const last = this.splitParts.length - 1;
     if (i === last) return;
     const others = this.splitParts.slice(0, last).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const rest = Math.round(((Number(this.orderData.total) || 0) - others) * 100) / 100;
+    const rest = Math.round((this.payTotal - others) * 100) / 100;
     this.splitParts[last].amount = rest > 0 ? rest : null;
   }
 
   /** Lo que falta (+) o sobra (−) para el total. */
   get splitDiff(): number {
     const sum = this.splitParts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const d = Math.round(((Number(this.orderData.total) || 0) - sum) * 100) / 100;
+    const d = Math.round((this.payTotal - sum) * 100) / 100;
     return Math.abs(d) < 1 ? 0 : d;
   }
 
@@ -243,7 +310,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
    * dividido, el de cada parte que no es en efectivo (o la suma de ellas).
    */
   get proofExpected(): number[] {
-    const total = Number(this.orderData.total) || 0;
+    const total = this.payTotal;
     if (!this.splitOn) return [total];
     const parts = this.splitParts.filter((p) => p.method !== 'EFECTIVO').map((p) => Number(p.amount) || 0);
     return [...parts, parts.reduce((s, a) => s + a, 0)];
@@ -448,6 +515,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     // Impuesto del período activo (sin parámetro, ninguno)
     this.taxService.info().subscribe((t) => { this.taxLabel = t.label; this.taxPercent = t.percent; this.updateTotals(); });
     this.loadPaymentSetup();
+    this.loyalty.settings().subscribe((s) => (this.loyaltySettings = s));
     this.loadSellers();
   }
 
@@ -522,6 +590,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       this.orderData.customerId = '';
       this.creditInfo = null;
       this.paymentType = 'CONTADO';
+      this.points = null;
+      this.redeemOn = false;
+      this.redeemPoints = null;
     }
     const query = this.customerSearchTerm.toLowerCase();
     if (query) {
@@ -552,6 +623,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     this.customerSearchTerm = this.orderData.customerName;
     this.showCustomerDropdown = false;
     this.loadCreditInfo();
+    this.loadPoints();
   }
 
   /** Crédito del cliente seleccionado: cupo, disponible, plazo y si puede comprar a crédito. */
@@ -578,6 +650,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   setPaymentType(type: PaymentType): void {
     if (type === 'CREDITO' && !this.canUseCredit) return;
     this.paymentType = type;
+    if (type === 'CREDITO') { this.redeemOn = false; this.redeemPoints = null; }
   }
 
   /** ¿El cliente seleccionado puede comprar a crédito (sin mirar el total)? */
@@ -912,10 +985,11 @@ export class SaleFormComponent implements OnInit, OnDestroy {
 
   canSubmit(): boolean {
     if (!(this.orderData.customerName && this.orderData.items.length > 0)) return false;
-    if (this.paymentType === 'CONTADO' && this.splitOn && !this.splitValid) return false;
+    if (this.paymentType === 'CONTADO' && this.redeemOn && this.redeemError) return false;
+    if (this.paymentType === 'CONTADO' && this.splitOn && this.payTotal > 0 && !this.splitValid) return false;
     if (!this.saleDateValid) return false;
     if (this.paymentType === 'CREDITO') return this.canUseCredit && !this.exceedsCredit;
-    if (this.referenceRequired && !this.proofReference.trim()) return false;
+    if (this.payTotal > 0 && this.referenceRequired && !this.proofReference.trim()) return false;
     return !!this.paymentMethod;
   }
 
@@ -960,9 +1034,10 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       customerId: this.orderData.customerId || undefined,
       paymentType: this.paymentType,
       paymentMethod: this.paymentType === 'CONTADO' ? this.paymentMethod : undefined,
+      redeemPoints: this.redeemActive ? Number(this.redeemPoints) : undefined,
       paymentMethodId: this.paymentType === 'CONTADO' && !this.splitOn ? this.option(this.paymentKey)?.id || undefined : undefined,
       paymentReference: this.paymentType === 'CONTADO' && this.proofReference.trim() ? this.proofReference.trim() : undefined,
-      payments: this.paymentType === 'CONTADO' && this.splitOn
+      payments: this.paymentType === 'CONTADO' && this.splitOn && this.payTotal > 0
         ? this.splitParts.map((p) => ({
             method: p.method,
             amount: Number(p.amount) || 0,
@@ -988,7 +1063,15 @@ export class SaleFormComponent implements OnInit, OnDestroy {
         console.log('Sale created:', response);
         // Volante del pago (opcional); luego el comprobante: imprimir / WhatsApp / correo
         const sale = (response as any)?.sale;
+        // Saldo de puntos después de la venta (para el comprobante)
+        const loyalty = (response as any)?.loyalty;
+        if (sale && loyalty) sale.loyaltyBalance = loyalty.balance;
         if (sale) this.afterSale(sale, contact, proof);
+        if (loyalty && (loyalty.earned || loyalty.redeemed)) {
+          Swal.fire({ toast: true, position: 'top-end', icon: 'success', timer: 4500, showConfirmButton: false,
+            title: [loyalty.redeemed ? `Usó ${loyalty.redeemed} puntos` : '', loyalty.earned ? `Ganó ${loyalty.earned} puntos` : ''].filter(Boolean).join(' · '),
+            text: `Saldo: ${loyalty.balance} puntos` });
+        }
         // Burbuja con la ganancia de esta venta (con sonido)
         this.profitBubble.show((response as any)?.profit, `la venta ${(response as any)?.sale?.strInvoiceCode || ''}`.trim());
         
@@ -1064,6 +1147,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       total: 0
     };
     this.stopSplit();
+    this.points = null;
+    this.redeemOn = false;
+    this.redeemPoints = null;
     this.proofFile = null;
     this.proofReference = '';
     this.proofDuplicate = null;

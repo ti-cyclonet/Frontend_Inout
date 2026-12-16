@@ -135,6 +135,7 @@
             <th class="d-none d-md-table-cell">Número de Documento</th>
             <th class="d-none d-lg-table-cell">Dirección</th>
             <th class="d-none d-lg-table-cell">Teléfono</th>
+            <th class="text-end" *ngIf="pointsOn">Puntos</th>
             <th class="text-center hide-mobile">Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -167,6 +168,11 @@
             </td>
             <td class="d-none d-lg-table-cell">
               <span>{{ customer.phone || 'N/A' }}</span>
+            </td>
+            <td class="text-end" *ngIf="pointsOn">
+              <button type="button" class="points-pill" [class.zero]="!pointsOf(customer)" (click)="viewCustomer(customer)" [title]="'Ver los puntos de ' + getCustomerDisplayName(customer)">
+                ★ {{ pointsOf(customer) | pts }}
+              </button>
             </td>
             <td class="text-center hide-mobile">
               <span class="status-badge" [ngClass]="'status-' + (customer.status || 'active').toLowerCase()">
@@ -220,6 +226,10 @@
           <div class="stat">
             <label>Código</label>
             <span class="value">{{ customer.customerCode || 'N/A' }}</span>
+          </div>
+          <div class="stat" *ngIf="pointsOn">
+            <label>Puntos</label>
+            <span class="value">★ {{ pointsOf(customer) | pts }}</span>
           </div>
         </div>
       </div>
@@ -293,3 +303,5 @@
     </div>
   </div>
 </div>
+<app-customer-points *ngIf="pointsFor" [customerId]="pointsFor.id!" [name]="getCustomerDisplayName(pointsFor)" [isAdmin]="permissions.isAdmin"
+  (close)="pointsFor = null" (changed)="pointsById[pointsFor.id!] = { balance: $event, value: 0 }"></app-customer-points>

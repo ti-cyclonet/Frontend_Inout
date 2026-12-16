@@ -73,6 +73,8 @@ export interface CreateSaleDto {
   /** Vendedor (usuario del negocio); si no va, es quien registra la venta. */
   sellerId?: string;
   sellerName?: string;
+  /** Puntos del cliente que se redimen como parte del pago (solo contado). */
+  redeemPoints?: number;
 }
 
 @Injectable({

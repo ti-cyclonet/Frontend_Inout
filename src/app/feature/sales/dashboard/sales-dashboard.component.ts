@@ -1,14 +1,16 @@
+import { PointsPipe } from '../../../shared/pipes/points.pipe';
 import { Component, EventEmitter, Input, OnInit, Output, OnChanges } from '@angular/core';
 import { CommercialInsightsComponent } from './commercial-insights.component';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { SalesService } from '../../../shared/services/sales.service';
 import { environment } from '../../../../environments/environment';
+import { LoyaltyService, LoyaltySummary } from '../../../shared/services/loyalty.service';
 
 @Component({
   selector: 'app-sales-dashboard',
   standalone: true,
-  imports: [CommonModule, CommercialInsightsComponent],
+  imports: [PointsPipe, CommonModule, CommercialInsightsComponent],
   templateUrl: './sales-dashboard.component.html',
   styleUrl: './sales-dashboard.component.css'
 })
@@ -36,7 +38,10 @@ export class SalesDashboardComponent implements OnInit, OnChanges {
 
   private baseUrl = environment.apiUrl;
 
-  constructor(private salesService: SalesService, private http: HttpClient) {}
+  /** Programa de puntos activo: saldos reales. */
+  loyaltySummary: LoyaltySummary | null = null;
+
+  constructor(private salesService: SalesService, private http: HttpClient, private loyalty: LoyaltyService) {}
 
   ngOnInit(): void {
     this.loadAll();
@@ -130,6 +135,20 @@ export class SalesDashboardComponent implements OnInit, OnChanges {
   }
 
   loadLoyaltyRanking(): void {
+    // Con el programa de puntos activo: saldos reales; si no, ranking por compras
+    this.loyalty.summary().subscribe({
+      next: (s) => {
+        if (!s?.enabled) { this.loyaltySummary = null; this.loadPurchaseRanking(); return; }
+        this.loyaltySummary = s;
+        const top = s.top.slice(0, 5);
+        const max = top[0]?.balance || 1;
+        this.loyaltyRanking = top.map((t) => ({ name: t.customerName, purchases: 0, totalSpent: t.value, score: t.balance, scorePercent: Math.round((t.balance / max) * 100) }));
+      },
+      error: () => this.loadPurchaseRanking(),
+    });
+  }
+
+  private loadPurchaseRanking(): void {
     // Build loyalty from sales data + business params for points calculation
     this.salesService.getSales().subscribe({
       next: (response: any) => {

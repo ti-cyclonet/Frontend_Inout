@@ -40,6 +40,8 @@ export interface TicketData {
   units: number;
   /** Nota del negocio al pie. */
   note: string;
+  /** Puntos de fidelización de esta venta (null si no hubo). */
+  points: { earned: number; redeemed: number; value: number; balance: number | null } | null;
 }
 
 const SETTINGS_KEY = 'inout_receipt_settings';
@@ -140,13 +142,17 @@ export class ReceiptService {
       payment: String(sale?.paymentType || '').toUpperCase() === 'CREDITO' ? 'Crédito' : `Contado · ${paymentMethodsText(sale || {})}`,
       units: lines.reduce((t, l) => t + (Number(l.quantity) || 0), 0),
       note: String(note || '').trim(),
+      points: Number(sale?.intPointsEarned) || Number(sale?.intPointsRedeemed)
+        ? { earned: Number(sale.intPointsEarned) || 0, redeemed: Number(sale.intPointsRedeemed) || 0, value: Number(sale.fltPointsValue) || 0,
+            balance: sale?.loyaltyBalance === undefined || sale?.loyaltyBalance === null ? null : Number(sale.loyaltyBalance) }
+        : null,
     };
   }
 
   ticketHtml(sale: any, business: Record<string, any>, logoUrl: string | null, width: ReceiptSettings['width'], note: string | null = null): string {
     const mm = PRINTABLE_MM[width];
     const small = width === 58;
-    const { name, info, dateText, lines, taxLabel, payment, units, note: noteText } = this.ticketData(sale, business, note);
+    const { name, info, dateText, lines, taxLabel, payment, units, note: noteText, points } = this.ticketData(sale, business, note);
 
     const rows = lines.map((l) => {
       const detail = [...(l.components || []), ...(l.options || [])];
@@ -196,6 +202,11 @@ export class ReceiptService {
       <div class="row tot"><span>TOTAL</span><span>${money(sale?.total)}</span></div>
       <div class="row muted"><span>${units} unidad(es)</span><span>${esc(payment)}</span></div>
       <div class="hr"></div>
+      ${points ? `<div class="c"><b>PUNTOS</b></div>
+        ${points.redeemed ? `<div class="row"><span>Usaste</span><span>${points.redeemed} (${money(points.value)})</span></div>` : ''}
+        ${points.earned ? `<div class="row"><span>Ganaste</span><span>+${points.earned}</span></div>` : ''}
+        ${points.balance !== null ? `<div class="row"><b>Tu saldo</b><b>${points.balance} puntos</b></div>` : ''}
+        <div class="hr"></div>` : ''}
       ${noteText ? `<div class="note">${esc(noteText).replace(/\n/g, '<br>')}</div><div class="hr"></div>` : ''}
       <div class="c">¡Gracias por tu compra!</div>
       <div class="c muted">Generado con InOut · cyclonet.com.co/inout</div>
@@ -278,6 +289,13 @@ export class ReceiptService {
     pair('TOTAL', money(d.total), 13, true);
     pair(`${d.units} unidad(es)`, d.payment, 8);
     dash();
+    if (d.points) {
+      center('PUNTOS', 9, true);
+      if (d.points.redeemed) pair('Usaste', `${d.points.redeemed} (${money(d.points.value)})`);
+      if (d.points.earned) pair('Ganaste', `+${d.points.earned}`);
+      if (d.points.balance !== null) pair('Tu saldo', `${d.points.balance} puntos`, 9, true);
+      dash();
+    }
     if (d.note) { d.note.split('\n').forEach((line) => center(line, 8.5, true)); dash(); }
     center('¡Gracias por tu compra!', 9);
     center('Generado con InOut · cyclonet.com.co/inout', 7.5);
@@ -295,6 +313,12 @@ export class ReceiptService {
     if (d.discount > 0) out.push(`Descuento: -${money(d.discount)}`);
     if (d.tax > 0) out.push(`${d.taxLabel}: ${money(d.tax)}`);
     out.push(`*Total: ${money(d.total)}*`, d.payment, '');
+    if (d.points) {
+      if (d.points.redeemed) out.push(`Usaste ${d.points.redeemed} puntos (${money(d.points.value)})`);
+      if (d.points.earned) out.push(`Ganaste ${d.points.earned} puntos`);
+      if (d.points.balance !== null) out.push(`*Tu saldo: ${d.points.balance} puntos*`);
+      out.push('');
+    }
     if (d.note) out.push(`_${d.note}_`, '');
     out.push('¡Gracias por tu compra!');
     return out.join('\n');
