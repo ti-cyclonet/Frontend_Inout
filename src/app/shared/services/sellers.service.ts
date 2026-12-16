@@ -24,13 +24,35 @@ export interface SellerRow {
   voidedCount: number;
   voidedTotal: number;
   share: number;
+  /** Lo vendido sin IVA/INC: base de la comisión (null = no visible para ti). */
+  commissionBase: number | null;
+  commissionPercent: number | null;
+  commission: number | null;
+  /** Meta del período y su avance en % (null = sin meta o no visible). */
+  goal: number | null;
+  goalProgress: number | null;
 }
+
+/** Comisión y meta mensual de un vendedor; sellerId NEGOCIO = meta del negocio. */
+export interface SellerSetting {
+  sellerId: string;
+  sellerName: string | null;
+  commissionPercent: number;
+  monthlyGoal: number | null;
+}
+
+export const BUSINESS_GOAL = 'NEGOCIO';
 
 export interface SellerReport {
   from: string;
   to: string;
   rows: SellerRow[];
-  totals: { count: number; total: number; units: number; profit: number; avgTicket: number; voidedCount: number; sellers: number };
+  totals: {
+    count: number; total: number; units: number; profit: number | null; avgTicket: number; voidedCount: number; sellers: number;
+    commission: number | null; goal: number | null; goalProgress: number | null;
+  };
+  /** Meses completos del período (0 = las metas no aplican, p. ej. «Hoy»). */
+  goalMonths: number;
 }
 
 export const NO_SELLER = 'SIN_VENDEDOR';
@@ -96,6 +118,14 @@ export class SellersService {
   report(from?: string, to?: string): Observable<SellerReport> {
     const q = [from ? `from=${from}` : '', to ? `to=${to}` : ''].filter(Boolean).join('&');
     return this.http.get<SellerReport>(`${environment.apiUrl}/sales/by-seller${q ? `?${q}` : ''}`);
+  }
+
+  settings(): Observable<SellerSetting[]> {
+    return this.http.get<SellerSetting[]>(`${environment.apiUrl}/sales/seller-settings`);
+  }
+
+  saveSetting(sellerId: string, body: { sellerName?: string; commissionPercent?: number; monthlyGoal?: number | null }): Observable<SellerSetting> {
+    return this.http.put<SellerSetting>(`${environment.apiUrl}/sales/seller-settings/${encodeURIComponent(sellerId)}`, body);
   }
 
   updateSaleSeller(saleId: string, seller: Seller): Observable<{ id: string; sellerId: string; sellerName: string }> {
