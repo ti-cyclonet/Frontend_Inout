@@ -1,3 +1,4 @@
+import { PointsPipe } from '../../../shared/pipes/points.pipe';
 import { EinvoicingService } from '../../../shared/services/einvoicing.service';
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnDestroy, OnInit, Output, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -19,7 +20,7 @@ import { SellersReportComponent } from '../sellers-report/sellers-report.compone
 @Component({
   selector: 'app-sales-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, SellersReportComponent],
+  imports: [PointsPipe, CommonModule, FormsModule, SellersReportComponent],
   template: `
     <div class="sales-list-container" #listBox>
       <div class="list-header">
@@ -254,6 +255,13 @@ import { SellersReportComponent } from '../sellers-report/sellers-report.compone
               <div>
                 <strong>Pago:</strong> {{ paymentText(selectedSale) }}
                 <span *ngIf="selectedSale.strPaymentReference"> · Ref. {{ selectedSale.strPaymentReference }}</span>
+                <div class="small text-muted" *ngIf="$any(selectedSale).intPointsEarned || $any(selectedSale).intPointsRedeemed">
+                  ★ Puntos:
+                  <span *ngIf="$any(selectedSale).intPointsRedeemed">usó {{ $any(selectedSale).intPointsRedeemed | pts }}</span>
+                  <span *ngIf="$any(selectedSale).intPointsRedeemed && $any(selectedSale).intPointsEarned"> · </span>
+                  <span *ngIf="$any(selectedSale).intPointsEarned">ganó {{ $any(selectedSale).intPointsEarned | pts }}</span>
+                  <span *ngIf="selectedSale.dtmVoidedAt"> (reversados al anular)</span>
+                </div>
               </div>
               <a *ngIf="selectedSale.strPaymentProofUrl" [href]="selectedSale.strPaymentProofUrl" target="_blank" rel="noopener" class="pay-proof-thumb" title="Ver el volante">
                 <img [src]="selectedSale.strPaymentProofUrl" alt="Volante del pago">

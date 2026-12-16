@@ -338,3 +338,11 @@
   .loyalty-score { width: 100px; }
   .loyalty-item { gap: 0.5rem; padding: 0.5rem; }
 }
+
+.loyalty-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
+.loyalty-kpis > div { display: flex; flex-direction: column; padding: 0.5rem 0.7rem; border-radius: 10px; background: #fff; border: 1px solid #ede9fe; }
+.loyalty-kpis span { font-size: 0.72rem; color: #6b7280; }
+.loyalty-kpis strong { font-size: 1.05rem; color: #4c1d95; }
+.loyalty-kpis small { font-size: 0.72rem; color: #6b7280; }
+.loyalty-kpis .warn strong { color: #b45309; }
+@media (max-width: 700px) { .loyalty-kpis { grid-template-columns: 1fr 1fr; } }

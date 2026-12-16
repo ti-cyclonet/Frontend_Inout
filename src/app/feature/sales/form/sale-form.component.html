@@ -269,8 +269,29 @@
           No hay caja abierta: esta venta no quedará en ningún cierre. Ábrela en <strong>Comercial → Caja</strong>.
         </div>
 
+        <!-- Puntos de fidelización del cliente -->
+        <div class="points-box" *ngIf="paymentType === 'CONTADO' && points?.enabled && orderData.customerId">
+          <div class="points-head">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#star-fill" /></svg>
+            <span>Tiene <strong>{{ points!.balance | pts }} puntos</strong> <small>({{ formatCurrency(points!.value) }})</small></span>
+            <label class="points-toggle" *ngIf="maxRedeem > 0">
+              <input type="checkbox" [ngModel]="redeemOn" (ngModelChange)="toggleRedeem($event)" [ngModelOptions]="{standalone: true}"> Pagar con puntos
+            </label>
+          </div>
+          <div class="points-row" *ngIf="redeemOn">
+            <input type="number" class="form-control" min="1" step="1" [max]="maxRedeem" [(ngModel)]="redeemPoints" [ngModelOptions]="{standalone: true}"
+              aria-label="Puntos a usar" [class.is-invalid]="!!redeemError">
+            <span>puntos = <strong>{{ formatCurrency(redeemValue) }}</strong></span>
+            <button type="button" class="points-max" (click)="useMaxPoints()">Usar el máximo ({{ maxRedeem | pts }})</button>
+          </div>
+          <small class="points-err" *ngIf="redeemError" role="alert">{{ redeemError }}</small>
+          <small class="points-note" *ngIf="redeemActive && !redeemError">{{ payTotal > 0 ? 'Queda por pagar ' + formatCurrency(payTotal) + ' con los medios de abajo.' : 'Los puntos cubren toda la venta.' }}</small>
+          <small class="points-note" *ngIf="!maxRedeem && points!.balance > 0 && points!.balance < points!.minRedeem">Puede redimir desde {{ points!.minRedeem }} puntos.</small>
+          <small class="points-note" *ngIf="earnPreview > 0">Con esta compra gana <strong>{{ earnPreview }} puntos</strong>.</small>
+        </div>
+
         <!-- Contado: medio de pago (o dividido en varios) -->
-        <div class="payment-methods" *ngIf="paymentType === 'CONTADO' && !splitOn">
+        <div class="payment-methods" *ngIf="paymentType === 'CONTADO' && !splitOn && payTotal > 0">
           <button type="button" class="method-chip" *ngFor="let m of paymentMethods" [class.active]="paymentKey === m.key" (click)="selectMethod(m)">
             <svg viewBox="0 0 16 16" width="14" height="14"><use [attr.xlink:href]="'./assets/icons/bootstrap-icons.svg#' + m.icon" /></svg>
             {{ m.label }}
@@ -281,7 +302,7 @@
           </button>
         </div>
 
-        <div class="split-box" *ngIf="paymentType === 'CONTADO' && splitOn">
+        <div class="split-box" *ngIf="paymentType === 'CONTADO' && splitOn && payTotal > 0">
           <div class="split-head">
             <strong>Pago dividido</strong>
             <button type="button" class="split-cancel" (click)="stopSplit()">Un solo medio</button>

@@ -16,6 +16,7 @@ export const PAYMENT_METHODS: { value: string; label: string; icon: string }[] =
 ];
 
 export function paymentMethodLabel(value?: string | null): string {
+  if (value === 'PUNTOS') return 'Puntos';
   return PAYMENT_METHODS.find((m) => m.value === value)?.label || value || '—';
 }
 
