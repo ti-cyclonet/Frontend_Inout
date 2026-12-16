@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { CustomersService } from './customers.service';
 import { decodeJwtPayload } from '../utils/jwt.util';
 
 export interface Seller {
@@ -36,10 +35,6 @@ export interface SellerReport {
 
 export const NO_SELLER = 'SIN_VENDEDOR';
 const PICK_KEY = 'inout_sale_seller';
-const CLIENT_ROLES = ['clienteinout'];
-const ROLE_LABELS: Record<string, string> = {
-  admininout: 'Administrador', operatorinout: 'Operador', viewerinout: 'Consulta', cocinainout: 'Cocina',
-};
 
 /** Usuario en sesión (id del token y nombre de la sesión). */
 export function currentSeller(): Seller | null {
@@ -52,34 +47,34 @@ export function currentSeller(): Seller | null {
 }
 
 /**
- * Vendedores del negocio: el usuario en sesión, el dueño de la cuenta y los
- * usuarios con un rol de trabajo en InOut (no los clientes).
+ * Vendedores del negocio: el usuario en sesión, el dueño de la cuenta y el
+ * equipo con rol de trabajo en InOut (no los clientes). El equipo lo entrega
+ * el backend de InOut (GET /customers/team), así también lo ve el operador.
  */
 @Injectable({ providedIn: 'root' })
 export class SellersService {
   private cache$: Observable<Seller[]> | null = null;
+  private cacheKey = '';
 
-  constructor(private http: HttpClient, private customers: CustomersService) {}
+  constructor(private http: HttpClient) {}
 
   list(): Observable<Seller[]> {
-    if (this.cache$) return this.cache$;
     const me = currentSeller();
     const token = sessionStorage.getItem('token') || sessionStorage.getItem('authToken');
     const tenantId: string | null = (token && (decodeJwtPayload(token) as any)?.tenantId) || null;
+    const key = `${tenantId}|${me?.id}`;
+    if (this.cache$ && this.cacheKey === key) return this.cache$;
     const base: Seller[] = me ? [me] : [];
     if (!tenantId) return of(base);
-    this.cache$ = this.customers.getDependentsWithRoles(tenantId).pipe(
-      map((deps: any[]) => {
+    this.cacheKey = key;
+    this.cache$ = this.http.get<Seller[]>(`${environment.apiUrl}/customers/team`).pipe(
+      map((team) => {
         const out = new Map<string, Seller>(base.map((s) => [s.id, s]));
         // El dueño de la cuenta, si quien vende es otro usuario
         if (me && me.id !== tenantId && !out.has(tenantId)) out.set(tenantId, { id: tenantId, name: 'Administrador del negocio', role: 'Administrador' });
-        for (const d of deps || []) {
-          if (!d?.userId || d.isActive === false) continue;
-          const roles: string[] = (d.roles || []).map((r: any) => String(r?.name || '').toLowerCase());
-          const staff = roles.find((r) => !CLIENT_ROLES.includes(r));
-          if (!staff) continue;
-          const name = (d.businessName || [d.firstName, d.firstSurname].filter(Boolean).join(' ') || d.email || 'Usuario').trim();
-          out.set(d.userId, { id: d.userId, name: me && d.userId === me.id ? me.name : name, role: ROLE_LABELS[staff] || null });
+        for (const t of team || []) {
+          if (!t?.id) continue;
+          out.set(t.id, { id: t.id, name: me && t.id === me.id ? me.name : t.name, role: t.role || null });
         }
         return [...out.values()].sort((a, b) => (a.id === me?.id ? -1 : 0) - (b.id === me?.id ? -1 : 0) || a.name.localeCompare(b.name));
       }),
