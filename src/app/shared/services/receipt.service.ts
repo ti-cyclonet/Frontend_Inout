@@ -26,6 +26,8 @@ export interface TicketData {
   info: string[];
   code: string;
   customer: string;
+  /** Quién vendió (vacío en ventas anteriores). */
+  seller: string;
   dateText: string;
   voided: boolean;
   lines: DisplayLine[];
@@ -124,6 +126,7 @@ export class ReceiptService {
       ].filter(Boolean),
       code: sale?.strInvoiceCode || '—',
       customer: sale?.customerName || 'Cliente mostrador',
+      seller: String(sale?.strSellerName || '').trim(),
       dateText: sameDay
         ? created.toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' })
         : when.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }),
@@ -182,6 +185,7 @@ export class ReceiptService {
       <div class="row"><span>N°</span><b>${esc(sale?.strInvoiceCode || '—')}</b></div>
       <div class="row"><span>Fecha</span><span>${esc(dateText)}</span></div>
       <div class="row"><span>Cliente</span><span>${esc(sale?.customerName || 'Cliente mostrador')}</span></div>
+      ${sale?.strSellerName ? `<div class="row"><span>Vendedor</span><span>${esc(sale.strSellerName)}</span></div>` : ''}
       ${sale?.dtmVoidedAt ? '<div class="void">ANULADA</div>' : ''}
       <div class="hr"></div>
       ${rows || '<div class="c muted">Sin productos</div>'}
@@ -253,6 +257,7 @@ export class ReceiptService {
     pair('N°', d.code, 9, true);
     pair('Fecha', d.dateText);
     pair('Cliente', d.customer.length > 28 ? d.customer.slice(0, 27) + '…' : d.customer);
+    if (d.seller) pair('Vendedor', d.seller.length > 28 ? d.seller.slice(0, 27) + '…' : d.seller);
     if (d.voided) {
       y += 2; doc.setLineWidth(0.6); doc.rect(m, y, w, 8); font(13, true); doc.text('ANULADA', cx, y + 5.8, { align: 'center' }); y += 9;
     }
@@ -283,7 +288,7 @@ export class ReceiptService {
 
   /** Resumen en texto para WhatsApp. */
   whatsappText(d: TicketData): string {
-    const out = [`*${d.name}*`, `Comprobante de venta ${d.code}`, d.dateText, ''];
+    const out = [`*${d.name}*`, `Comprobante de venta ${d.code}`, d.dateText, ...(d.seller ? [`Te atendió: ${d.seller}`] : []), ''];
     if (d.voided) out.push('*ANULADA*', '');
     for (const l of d.lines) out.push(`${l.quantity} × ${l.name} — ${money(l.subtotal)}`);
     out.push('');

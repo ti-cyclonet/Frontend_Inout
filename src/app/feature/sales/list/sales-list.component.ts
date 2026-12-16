@@ -13,11 +13,13 @@ import { dailyDocs, downloadDailySalesXlsx, localDay } from '../../../shared/uti
 import Swal from 'sweetalert2';
 import { ReceiptService } from '../../../shared/services/receipt.service';
 import { paymentMethodsText } from '../../../shared/services/credit.service';
+import { NO_SELLER, Seller, SellerRow, SellersService } from '../../../shared/services/sellers.service';
+import { SellersReportComponent } from '../sellers-report/sellers-report.component';
 
 @Component({
   selector: 'app-sales-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SellersReportComponent],
   template: `
     <div class="sales-list-container" #listBox>
       <div class="list-header">
@@ -51,6 +53,14 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
             </button>
           </div>
 
+          <a class="action-link" (click)="viewMode = viewMode === 'sellers' ? 'table' : 'sellers'" style="cursor:pointer;"
+             [class.action-link-active]="viewMode === 'sellers'" title="Cuánto vendió cada vendedor en un período">
+            <svg viewBox="0 0 16 16" width="16" height="16">
+              <use xlink:href="./assets/icons/bootstrap-icons.svg#people" />
+            </svg>
+            {{ viewMode === 'sellers' ? 'Ver ventas' : 'Por vendedor' }}
+          </a>
+
           <a class="action-link" (click)="downloadDaily()" style="cursor:pointer;" [class.disabled]="exporting"
              title="Ventas directas y pedidos facturados del día, en Excel">
             <svg viewBox="0 0 16 16" width="16" height="16">
@@ -75,18 +85,28 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
             <label>Buscar</label>
             <input type="text" class="form-control" placeholder="Cliente o factura..." [(ngModel)]="searchTerm" (input)="filterSales()">
           </div>
+          <div class="filter-group">
+            <label>Vendedor</label>
+            <select class="form-select" (change)="sellerFilter = $any($event.target).value; filterSales()">
+              <option value="" [selected]="!sellerFilter">Todos</option>
+              <option *ngFor="let s of sellerOptions" [value]="s.id" [selected]="s.id === sellerFilter">{{ s.name }}</option>
+            </select>
+          </div>
           <div class="filter-actions">
-            <button class="btn btn-outline-secondary btn-sm" (click)="searchTerm = ''; filterSales()">Limpiar</button>
+            <button class="btn btn-outline-secondary btn-sm" (click)="searchTerm = ''; sellerFilter = ''; filterSales()">Limpiar</button>
           </div>
         </div>
       </div>
 
-      <div class="table-container" #tableBox *ngIf="!loading">
+      <app-sellers-report *ngIf="viewMode === 'sellers'" [showProfit]="permissions.isAdmin" [refreshTrigger]="refreshTrigger" (pick)="filterBySeller($event)"></app-sellers-report>
+
+      <div class="table-container" #tableBox *ngIf="!loading && viewMode !== 'sellers'">
         <table class="sales-table" *ngIf="filteredSales.length > 0; else noSales">
           <thead>
             <tr>
               <th>Factura</th>
               <th>Cliente</th>
+              <th>Vendedor</th>
               <th>Total</th>
               <th>Estado</th>
               <th>Fecha</th>
@@ -97,6 +117,7 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
             <tr *ngFor="let sale of pagedSales" [class.voided]="sale.dtmVoidedAt">
               <td>{{ sale.strInvoiceCode || 'N/A' }}</td>
               <td>{{ sale.customerName || 'N/A' }}</td>
+              <td class="seller-cell">{{ sale.strSellerName || '—' }}</td>
               <td>{{ formatCurrency(sale.total || (sale.fltQuantity || 0) * (sale.fltUnitPrice || 0)) }}</td>
               <td>
                 <span class="status-badge cancelled" *ngIf="sale.dtmVoidedAt" [title]="sale.strVoidReason || ''">Anulada</span>
@@ -129,7 +150,7 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
       </div>
 
       <!-- Paginación: las filas por página dependen del alto disponible en pantalla -->
-      <div class="pagination-bar" *ngIf="!loading && filteredSales.length > 0">
+      <div class="pagination-bar" *ngIf="!loading && viewMode !== 'sellers' && filteredSales.length > 0">
         <span class="pagination-info">
           {{ (currentPage - 1) * pageSize + 1 }}–{{ Math.min(currentPage * pageSize, filteredSales.length) }} de {{ filteredSales.length }} ventas
         </span>
@@ -184,6 +205,13 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
                         </div>
                       </td>
                       <td class="stacked-cell" colspan="1">
+                        <div class="label-text">Vendedor</div>
+                        <div class="value-text">
+                          {{ selectedSale.strSellerName || 'Sin vendedor' }}
+                          <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" *ngIf="permissions.isAdmin" (click)="changeSeller(selectedSale)" title="Corregir el vendedor de esta venta">Cambiar</button>
+                        </div>
+                      </td>
+                      <td class="stacked-cell" colspan="1">
                         <div class="label-text text-center">Fecha</div>
                         <div class="value-text text-center">
                           {{ fechaVenta(selectedSale) | date: 'dd/MM/yyyy' }}
@@ -191,7 +219,7 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
                       </td>
                     </tr>
                     <tr class="second-row">
-                      <td colspan="3" style="padding: 0;">
+                      <td colspan="4" style="padding: 0;">
                         <table class="movements-table" style="width: 100%; margin: 0;">
                           <thead>
                             <tr class="bg-primary text-white">
@@ -408,6 +436,8 @@ import { paymentMethodsText } from '../../../shared/services/credit.service';
     }
 
     .action-link.disabled { opacity: 0.6; pointer-events: none; }
+    .action-link.action-link-active { color: #0057B8; font-weight: 600; }
+    .seller-cell { color: #4b5563; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .action-link:hover {
       color: #495057;
@@ -825,7 +855,11 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
   loading = false;
   searchTerm = '';
   showFilters = false;
-  viewMode: 'table' | 'cards' = 'table';
+  viewMode: 'table' | 'cards' | 'sellers' = 'table';
+  /** Filtro por vendedor ('' = todos; NO_SELLER = ventas sin vendedor). */
+  sellerFilter = '';
+  sellerOptions: { id: string; name: string }[] = [];
+  private readonly sellersService = inject(SellersService);
   showViewModal = false;
   exporting = false;
   voiding = false;
@@ -937,8 +971,9 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (response: any) => {
         // Por fecha de venta, la más reciente primero (el API ordena por fecha de registro).
         this.sales = [...(response.data || response)].sort(compararPorFechaVenta);
-        this.filteredSales = this.sales;
-        this.currentPage = 1;
+        this.buildSellerOptions();
+        // Conserva la búsqueda y el filtro de vendedor al refrescar
+        this.filterSales();
         this.loading = false;
         this.scheduleLayout();
       },
@@ -995,16 +1030,76 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   filterSales(): void {
     this.currentPage = 1;
-    if (!this.searchTerm) {
+    const term = (this.searchTerm || '').toLowerCase();
+    const seller = this.sellerFilter;
+    if (!term && !seller) {
       this.filteredSales = this.sales;
       return;
     }
-
-    const term = this.searchTerm.toLowerCase();
-    this.filteredSales = this.sales.filter(sale => 
-      (sale.customerName || '').toLowerCase().includes(term) ||
-      (sale.strInvoiceCode || '').toLowerCase().includes(term)
+    this.filteredSales = this.sales.filter(sale =>
+      (!seller || (seller === NO_SELLER ? !sale.strSellerId : sale.strSellerId === seller)) &&
+      (!term ||
+        (sale.customerName || '').toLowerCase().includes(term) ||
+        (sale.strInvoiceCode || '').toLowerCase().includes(term) ||
+        (sale.strSellerName || '').toLowerCase().includes(term))
     );
+  }
+
+  /** Vendedores que aparecen en las ventas cargadas (para el filtro). */
+  private buildSellerOptions(): void {
+    const map = new Map<string, string>();
+    let none = false;
+    for (const s of this.sales) {
+      if (s.strSellerId) map.set(s.strSellerId, s.strSellerName || map.get(s.strSellerId) || 'Vendedor');
+      else none = true;
+    }
+    this.sellerOptions = [...map.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+    if (none) this.sellerOptions.push({ id: NO_SELLER, name: 'Sin vendedor' });
+  }
+
+  /** Desde el reporte: ver las ventas de ese vendedor. */
+  filterBySeller(row: SellerRow): void {
+    this.sellerFilter = row.sellerId;
+    if (!this.sellerOptions.some((o) => o.id === row.sellerId)) this.sellerOptions.push({ id: row.sellerId, name: row.sellerName });
+    this.searchTerm = '';
+    this.showFilters = true;
+    this.viewMode = 'table';
+    this.filterSales();
+  }
+
+  /** El administrador corrige el vendedor de una venta (no cambia caja ni inventario). */
+  changeSeller(sale: Sale): void {
+    if (!sale?.strId) return;
+    this.sellersService.list().subscribe(async (list: Seller[]) => {
+      const opts: Record<string, string> = {};
+      for (const s of list) opts[s.id] = s.role ? `${s.name} · ${s.role}` : s.name;
+      if (sale.strSellerId && !opts[sale.strSellerId]) opts[sale.strSellerId] = sale.strSellerName || 'Vendedor';
+      const r = await Swal.fire({
+        title: 'Vendedor de la venta',
+        text: `Factura ${sale.strInvoiceCode || ''}`.trim(),
+        input: 'select',
+        inputOptions: opts,
+        inputValue: sale.strSellerId || '',
+        inputPlaceholder: 'Elige el vendedor',
+        showCancelButton: true,
+        confirmButtonText: 'Guardar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0057B8',
+        reverseButtons: true,
+        inputValidator: (v) => (v ? null : 'Elige el vendedor'),
+      });
+      if (!r.isConfirmed || !r.value || r.value === sale.strSellerId) return;
+      const pick = list.find((s) => s.id === r.value) || { id: r.value, name: sale.strSellerName || 'Vendedor' };
+      this.sellersService.updateSaleSeller(sale.strId!, pick).subscribe({
+        next: (res) => {
+          for (const x of [sale, ...this.sales.filter((y) => y.strId === sale.strId)]) { x.strSellerId = res.sellerId; x.strSellerName = res.sellerName; }
+          this.buildSellerOptions();
+          this.filterSales();
+          Swal.fire({ icon: 'success', title: 'Vendedor actualizado', timer: 1600, showConfirmButton: false });
+        },
+        error: (e) => Swal.fire({ icon: 'error', title: 'No se pudo cambiar', text: e?.error?.message || 'Intenta de nuevo.' }),
+      });
+    });
   }
 
   /** Facturación electrónica: número del documento y estado ante la DIAN. */

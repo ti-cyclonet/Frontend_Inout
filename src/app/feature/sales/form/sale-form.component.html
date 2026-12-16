@@ -41,6 +41,13 @@
         </div>
       </div>
 
+      <div class="form-group sale-seller" *ngIf="sellers.length">
+        <label for="saleSeller">Vendedor</label>
+        <select id="saleSeller" class="form-select" (change)="pickSeller($any($event.target).value)" title="Quién atendió al cliente">
+          <option *ngFor="let s of sellers" [value]="s.id" [selected]="s.id === sellerId">{{ s.name }}</option>
+        </select>
+      </div>
+
       <div class="sale-when">
         <span class="sale-when__label">Fecha</span>
         <div class="sale-when__chip" [class.is-past]="isBackdated && saleDateValid" [class.is-error]="!saleDateValid">

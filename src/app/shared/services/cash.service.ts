@@ -17,8 +17,12 @@ export interface PaymentMethodConfig {
 
 export interface MethodTotal { key: string; methodId: string | null; name: string; kind: string; count: number; amount: number; commission: number }
 
+export interface SellerTotal { sellerId: string | null; name: string; count: number; total: number }
+
 export interface CashSummary {
   openingCash: number;
+  /** Ventas vigentes por vendedor (cierres anteriores a esta función no lo traen). */
+  bySeller?: SellerTotal[];
   sales: { count: number; total: number; cashSalesTotal: number; creditCount: number; creditTotal: number; voidedCount: number; voidedTotal: number; firstInvoice: string | null; lastInvoice: string | null };
   creditPayments: { count: number; total: number };
   orderPayments: { count: number; total: number };
