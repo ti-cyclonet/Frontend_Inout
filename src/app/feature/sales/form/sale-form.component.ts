@@ -1,4 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Seller, SellersService } from '../../../shared/services/sellers.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomersService } from '../../../shared/services/customers.service';
@@ -331,6 +332,26 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   /** Ventas a crédito, si el negocio las usa (Configuración › Funciones de mi negocio). */
   readonly creditModule$ = inject(BusinessModulesService).on$('credit');
 
+  /** Vendedor de la venta: el último elegido en este turno o quien registra. */
+  private readonly sellersService = inject(SellersService);
+  sellers: Seller[] = [];
+  sellerId = '';
+  get seller(): Seller | undefined { return this.sellers.find((s) => s.id === this.sellerId); }
+
+  loadSellers(): void {
+    this.sellersService.list().subscribe((list) => {
+      this.sellers = list;
+      const last = this.sellersService.lastPick;
+      this.sellerId = list.some((s) => s.id === this.sellerId) ? this.sellerId
+        : last && list.some((s) => s.id === last) ? last : list[0]?.id || '';
+    });
+  }
+
+  pickSeller(id: string): void {
+    this.sellerId = id;
+    this.sellersService.lastPick = id;
+  }
+
   /** IVA o INC del período activo del negocio; 0 si no está configurado. */
   taxLabel: 'IVA' | 'INC' = 'IVA';
   taxPercent = 0;
@@ -427,6 +448,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     // Impuesto del período activo (sin parámetro, ninguno)
     this.taxService.info().subscribe((t) => { this.taxLabel = t.label; this.taxPercent = t.percent; this.updateTotals(); });
     this.loadPaymentSetup();
+    this.loadSellers();
   }
 
   loadCustomers(): void {
@@ -952,7 +974,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       items: this.orderData.items.map(i => ({ ...i, productName: i.product })),
       subtotal: Number(this.orderData.subtotal),
       tax: Number(this.orderData.tax),
-      total: Number(this.orderData.total)
+      total: Number(this.orderData.total),
+      sellerId: this.seller?.id,
+      sellerName: this.seller?.name,
     };
     
     // Contacto del cliente (para WhatsApp y correo), antes de limpiar el formulario

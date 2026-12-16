@@ -34,3 +34,5 @@
 .cr-modal-head { display: flex; justify-content: space-between; align-items: center; }
 .cr-modal-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 900px) { .cr-grid { grid-template-columns: 1fr; } .cr { padding: .75rem; } }
+
+.cr-h4--sub { margin-top: 14px; }

@@ -574,6 +574,8 @@
 .customer-row { display: flex; align-items: flex-start; gap: 0.75rem; }
 .customer-row .customer-field { flex: 1; min-width: 0; margin-bottom: 0; }
 .sale-when { display: flex; flex-direction: column; flex: none; }
+.sale-seller { flex: 0 0 210px; margin-bottom: 0; }
+.sale-seller .form-select { height: 44px; }
 .sale-when__label { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem; color: transparent; user-select: none; }
 .sale-when__chip { position: relative; display: inline-flex; align-items: center; gap: 0.45rem; height: 44px; padding: 0 0.35rem 0 0.8rem; border-radius: 999px; background: #eff6ff; color: #1e40af; box-shadow: inset 0 0 0 1px #bfdbfe; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
 .sale-when__chip.is-past { background: #fff7ed; color: #9a3412; box-shadow: inset 0 0 0 1px #fed7aa; }
@@ -586,6 +588,7 @@
 @media (max-width: 576px) {
   .customer-row { flex-direction: column; gap: 0.5rem; }
   .customer-row .customer-field { width: 100%; }
+  .customer-row .sale-seller { width: 100%; flex: none; }
   .sale-when__label { display: none; }
 }
 .date-hint { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: #b45309; }

@@ -59,6 +59,14 @@
           </tbody>
           <tfoot><tr><td>Total</td><td></td><td class="r">{{ money(sum.collected) }}</td><td class="r">{{ sum.commissionTotal ? money(sum.commissionTotal) : '—' }}</td></tr></tfoot>
         </table>
+
+        <ng-container *ngIf="sum.bySeller?.length">
+          <h4 class="cr-h4 cr-h4--sub">Ventas por vendedor</h4>
+          <table class="cr-table">
+            <thead><tr><th>Vendedor</th><th class="r">Ventas</th><th class="r">Vendido</th></tr></thead>
+            <tbody><tr *ngFor="let v of sum.bySeller"><td>{{ v.name }}</td><td class="r">{{ v.count }}</td><td class="r">{{ money(v.total) }}</td></tr></tbody>
+          </table>
+        </ng-container>
       </section>
 
       <section class="cr-card">
@@ -145,6 +153,10 @@
         <thead><tr><th>Medio</th><th class="r">Cobros</th><th class="r">Valor</th></tr></thead>
         <tbody><tr *ngFor="let m of viewing.summary.byMethod"><td>{{ m.name }}</td><td class="r">{{ m.count }}</td><td class="r">{{ money(m.amount) }}</td></tr></tbody>
         <tfoot><tr><td>Total cobrado</td><td></td><td class="r">{{ money(viewing.summary.collected) }}</td></tr></tfoot>
+      </table>
+      <table class="cr-table" *ngIf="viewing.summary.bySeller?.length">
+        <thead><tr><th>Vendedor</th><th class="r">Ventas</th><th class="r">Vendido</th></tr></thead>
+        <tbody><tr *ngFor="let v of viewing.summary.bySeller"><td>{{ v.name }}</td><td class="r">{{ v.count }}</td><td class="r">{{ money(v.total) }}</td></tr></tbody>
       </table>
       <table class="cr-table cr-cash">
         <tr><td>Efectivo esperado</td><td class="r">{{ money(viewing.summary.expectedCash) }}</td></tr>
