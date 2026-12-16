@@ -98,7 +98,7 @@ import { SellersReportComponent } from '../sellers-report/sellers-report.compone
         </div>
       </div>
 
-      <app-sellers-report *ngIf="viewMode === 'sellers'" [showProfit]="permissions.isAdmin" [refreshTrigger]="refreshTrigger" (pick)="filterBySeller($event)"></app-sellers-report>
+      <app-sellers-report *ngIf="viewMode === 'sellers'" [admin]="permissions.isAdmin" [refreshTrigger]="refreshTrigger" (pick)="filterBySeller($event)"></app-sellers-report>
 
       <div class="table-container" #tableBox *ngIf="!loading && viewMode !== 'sellers'">
         <table class="sales-table" *ngIf="filteredSales.length > 0; else noSales">

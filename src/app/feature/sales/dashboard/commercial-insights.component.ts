@@ -1,4 +1,5 @@
 import { AfterViewChecked, Component, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, inject } from '@angular/core';
+import { SellerGoalsComponent } from '../seller-goals/seller-goals.component';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Chart, registerables } from 'chart.js';
@@ -37,7 +38,7 @@ const MIX_COLORS = ['#0057b8', '#11998e', '#f5a623', '#667eea', '#f5576c', '#94a
 @Component({
   selector: 'app-commercial-insights',
   standalone: true,
-  imports: [CommonModule, ...PANEL_KIT, MarketFeaturedComponent],
+  imports: [CommonModule, ...PANEL_KIT, MarketFeaturedComponent, SellerGoalsComponent],
   template: `
     <section class="pk">
       <div class="pk-head">
@@ -63,6 +64,9 @@ const MIX_COLORS = ['#0057b8', '#11998e', '#f5a623', '#667eea', '#f5576c', '#94a
             <span class="pk-chip" [class.danger]="d.kpis.delayedOrders" [class.ok]="!d.kpis.delayedOrders">{{ d.kpis.delayedOrders ? d.kpis.delayedOrders + ' atrasado(s)' : 'Al día' }}</span>
           </app-pk-kpi>
         </div>
+
+        <!-- Metas del mes (solo si hay metas configuradas en Ventas › Por vendedor) -->
+        <app-seller-goals [refreshKey]="lastUpdated"></app-seller-goals>
 
         <!-- Lo que te trajo CycloNet Market (pedidos que llegaron desde la vitrina general) -->
         <article class="pk-panel" *ngIf="d.market as m" style="margin-bottom: 1rem">
