@@ -236,6 +236,7 @@ import { SellersReportComponent } from '../sellers-report/sellers-report.compone
                                 {{ item.product }}
                                 <small *ngIf="item.promotionName" style="color:#c2410c; font-weight:600;"> · {{ item.promotionName }}</small>
                                 <div *ngIf="item.components?.length" style="font-size:0.75rem; color:#6b7280;">Incluye: {{ item.components.join(', ') }}</div>
+                                <div *ngIf="item.lots" class="lot-ref">{{ item.lots }}</div>
                               </td>
                               <td class="text-center align-middle">{{ item.quantity }}</td>
                               <td class="align-middle" style="text-align: right;">{{ formatCurrency(item.unitPrice) }}</td>
@@ -565,6 +566,7 @@ import { SellersReportComponent } from '../sellers-report/sellers-report.compone
     }
 
     .sales-table tr.voided td { color: #9ca3af; }
+    .lot-ref { font-size: 0.75rem; color: #0057B8; font-weight: 600; }
     .sales-table tr.voided td:nth-child(3) { text-decoration: line-through; }
 
     .void-banner {
@@ -1258,6 +1260,7 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
       total: l.subtotal,
       components: l.components,
       promotionName: l.promotionName,
+      lots: l.lots,
     }));
   }
 
@@ -1389,7 +1392,7 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
             <tbody>
               ${this.getDisplayItems(this.selectedSale).map(item => `
                 <tr>
-                  <td class="text-left">${item.product}${item.components?.length ? `<br><small>Incluye: ${item.components.join(', ')}</small>` : ''}</td>
+                  <td class="text-left">${item.product}${item.components?.length ? `<br><small>Incluye: ${item.components.join(', ')}</small>` : ''}${item.lots ? `<br><small>${item.lots}</small>` : ''}</td>
                   <td class="text-center">${item.quantity}</td>
                   <td class="text-right">${this.formatCurrencyForPDF(item.unitPrice)}</td>
                   <td class="text-right">${this.formatCurrencyForPDF(item.total)}</td>
