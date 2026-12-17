@@ -3,24 +3,32 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export type ModuleKey = 'kitchen' | 'tables' | 'combos' | 'giftCards' | 'credit' | 'delivery';
+export type ModuleKey =
+  | 'cash' | 'sellers' | 'commissions' | 'credit' | 'loyalty' | 'combos' | 'giftCards'
+  | 'payables' | 'lots' | 'delivery' | 'kitchen' | 'tables';
+
+/** Funciones nuevas o propias de un sector: mientras no se sabe, no se muestran. */
+const OFF_UNTIL_KNOWN: ModuleKey[] = ['kitchen', 'tables', 'lots'];
 
 export interface BusinessModule {
   key: ModuleKey;
   name: string;
   description: string;
+  /** Ventas, Clientes, Inventario y compras, Restaurante, Entregas. */
+  group: string;
   available: boolean;
+  /** Viene activa por defecto para este tipo de negocio. */
   recommended: boolean;
+  /** El plan del negocio la incluye. */
+  inPlan: boolean;
   enabled: boolean;
   custom: boolean;
-  appliesTo: string;
   blockedReason: string | null;
 }
 
 export interface BusinessModules {
   sector: string;
   sectorLabel: string;
-  /** Cocina, Producción o Alistamiento, según el negocio. */
   kitchenLabel: string;
   modules: BusinessModule[];
 }
@@ -64,7 +72,9 @@ export class BusinessModulesService {
   /** ¿Activo? Sin respuesta aún: lo existente sí, lo nuevo no. */
   isOn(key: ModuleKey, state = this.state$.value): boolean {
     const m = state?.modules.find((x) => x.key === key);
-    if (!m) return key !== 'kitchen' && key !== 'tables';
+    if (!state) return !OFF_UNTIL_KNOWN.includes(key);
+    // No ofrecida a este tipo de negocio (p. ej. mesas fuera de restaurantes)
+    if (!m) return false;
     return m.enabled;
   }
 

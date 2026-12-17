@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { EinvoicingSettingsComponent } from './einvoicing-settings.component';
 import { BillingProfileSettingsComponent } from './billing-profile-settings.component';
 import { SupplierLinkSettingsComponent } from './supplier-link-settings.component';
@@ -12,14 +13,14 @@ import { ProductionPlanPanelComponent } from './production-plan/production-plan-
 import { TenantBranding, TenantBrandingService } from '../../shared/services/tenant-branding.service';
 import { PermissionsService } from '../../shared/services/permissions.service';
 import { InfoTipComponent } from '../../shared/components/info-tip/info-tip.component';
-import { BusinessModules, BusinessModulesService, ModuleKey } from '../../shared/services/business-modules.service';
+import { BusinessModule, BusinessModules, BusinessModulesService, ModuleKey } from '../../shared/services/business-modules.service';
 
 import { PaymentMethodsSettingsComponent } from './payment-methods-settings.component';
 import { LoyaltySettingsComponent } from './loyalty-settings.component';
 @Component({
   selector: 'app-setting',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent, LoyaltySettingsComponent],
+  imports: [InfoTipComponent, CommonModule, RouterLink, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent, LoyaltySettingsComponent],
   templateUrl: './setting.component.html',
   styleUrls: ['./setting.component.css']
 })
@@ -200,6 +201,22 @@ export class SettingComponent implements OnInit {
         Swal.fire('No se pudo subir el logo', msg, 'error');
       },
     });
+  }
+
+  /** ¿La función está activa en el negocio? (oculta su sección de configuración) */
+  moduleOn(key: ModuleKey): boolean {
+    return this.businessModules.isOn(key, this.modules);
+  }
+
+  /** Funciones agrupadas (Ventas, Clientes, …) en el orden del catálogo. */
+  get moduleGroups(): { name: string; modules: BusinessModule[] }[] {
+    const groups: { name: string; modules: BusinessModule[] }[] = [];
+    for (const m of this.modules?.modules || []) {
+      let g = groups.find((x) => x.name === m.group);
+      if (!g) groups.push((g = { name: m.group || 'Otras', modules: [] }));
+      g.modules.push(m);
+    }
+    return groups;
   }
 
   toggleModule(key: ModuleKey, enabled: boolean, event: Event): void {

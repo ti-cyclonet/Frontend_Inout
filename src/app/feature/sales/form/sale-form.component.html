@@ -41,7 +41,7 @@
         </div>
       </div>
 
-      <div class="form-group sale-seller" *ngIf="sellers.length">
+      <div class="form-group sale-seller" *ngIf="sellersOn && sellers.length">
         <label for="saleSeller">Vendedor</label>
         <select id="saleSeller" class="form-select" (change)="pickSeller($any($event.target).value)" title="Quién atendió al cliente">
           <option *ngFor="let s of sellers" [value]="s.id" [selected]="s.id === sellerId">{{ s.name }}</option>

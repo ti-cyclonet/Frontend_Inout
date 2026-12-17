@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { BusinessModulesService } from '../../shared/services/business-modules.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { MaterialsDashboardComponent } from './dashboard/materials-dashboard.component';
@@ -53,6 +54,7 @@ const TAB_OF: Record<string, MaterialsTab> = {
         </button>
         <button 
           class="tab-button" 
+          *ngIf="payables$ | async"
           [class.active]="activeTab === 'payables'"
           (click)="openPayables(null)">
           Por pagar
@@ -171,6 +173,9 @@ export class MaterialsDemoComponent implements OnInit {
     return sessionStorage.getItem('selectedModule') === 'manufacturing';
   }
   
+  /** «Por pagar», si el negocio usa cuentas por pagar. */
+  readonly payables$ = inject(BusinessModulesService).on$('payables');
+
   constructor(private route: ActivatedRoute) {}
   
   ngOnInit() {

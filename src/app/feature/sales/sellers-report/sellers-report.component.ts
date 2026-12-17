@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
+import { BusinessModulesService } from '../../../shared/services/business-modules.service';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
@@ -29,7 +30,7 @@ interface EditRow { sellerId: string; name: string; role?: string | null; pct: n
       <label class="sr-date">Desde <input type="date" class="form-control form-control-sm" [(ngModel)]="from" (change)="preset = 'custom'; load()"></label>
       <label class="sr-date">Hasta <input type="date" class="form-control form-control-sm" [(ngModel)]="to" (change)="preset = 'custom'; load()"></label>
       <span class="sr-spacer"></span>
-      <button type="button" class="btn btn-sm btn-outline-primary" *ngIf="admin" (click)="openEditor()" [disabled]="editing">Comisiones y metas</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" *ngIf="admin && (commissionsOn$ | async)" (click)="openEditor()" [disabled]="editing">Comisiones y metas</button>
       <button type="button" class="btn btn-sm btn-outline-success" *ngIf="admin && report?.rows?.length" (click)="excel()" title="Ventas y comisiones del período, para la nómina">Excel</button>
     </div>
 
@@ -162,6 +163,8 @@ interface EditRow { sellerId: string; name: string; role?: string | null; pct: n
 export class SellersReportComponent implements OnInit, OnChanges {
   /** Administrador: ve utilidad y comisiones de todos, configura y descarga. */
   @Input() admin = false;
+  /** Comisiones y metas, si el negocio las usa. */
+  readonly commissionsOn$ = inject(BusinessModulesService).on$('commissions');
   /** Se recarga cuando cambia (después de una venta). */
   @Input() refreshTrigger = 0;
   @Output() pick = new EventEmitter<SellerRow>();
