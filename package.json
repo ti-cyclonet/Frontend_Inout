@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "echo 📦 InOut corriendo en el puerto 4201 && ng serve",
     "build": "ng build",
+    "build:onprem": "node docker/onprem-index.js && ng build --configuration onprem",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:Frontend_Shotra_v2": "node dist/frontend-shotra-v2/server/server.mjs"

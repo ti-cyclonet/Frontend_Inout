@@ -1,3 +1,4 @@
+import { BusinessModulesService } from '../../../shared/services/business-modules.service';
 import { AfterViewChecked, Component, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { SellerGoalsComponent } from '../seller-goals/seller-goals.component';
 import { CommonModule } from '@angular/common';
@@ -66,7 +67,7 @@ const MIX_COLORS = ['#0057b8', '#11998e', '#f5a623', '#667eea', '#f5576c', '#94a
         </div>
 
         <!-- Metas del mes (solo si hay metas configuradas en Ventas › Por vendedor) -->
-        <app-seller-goals [refreshKey]="lastUpdated"></app-seller-goals>
+        <app-seller-goals *ngIf="commissionsOn$ | async" [refreshKey]="lastUpdated"></app-seller-goals>
 
         <!-- Lo que te trajo CycloNet Market (pedidos que llegaron desde la vitrina general) -->
         <article class="pk-panel" *ngIf="d.market as m" style="margin-bottom: 1rem">
@@ -148,6 +149,7 @@ export class CommercialInsightsComponent extends LivePanel<CommercialPanel> impl
   attention: PkAttention[] = [];
   customers: PkBar[] = [];
   private http = inject(HttpClient);
+  readonly commissionsOn$ = inject(BusinessModulesService).on$('commissions');
   private chart?: Chart;
   private chartDirty = false;
 
