@@ -84,6 +84,32 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "onprem": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.onprem.ts"
+                }
+              ],
+              "index": {
+                "input": "src/index.onprem.html",
+                "output": "index.html"
+              },
+              "serviceWorker": false,
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "2MB",
+                  "maximumError": "5MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "20kB",
+                  "maximumError": "50kB"
+                }
+              ],
+              "outputHashing": "all"
             }
           },
           "defaultConfiguration": "production"
