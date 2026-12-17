@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { NotificationService } from '../../../shared/services/notification.service';
 import { LotMovement, LotsService, MaterialLot } from '../../../shared/services/lots.service';
+import { unitLabel } from '../../../shared/utils/unit-conversion.util';
 
 interface Lot extends MaterialLot {
   /** YYYY-MM-DD guardado y el que se está editando. */
@@ -46,7 +47,7 @@ const MAX_LOTS = 8;
               <span class="ml-badge" *ngIf="!l.remaining">Agotado</span>
             </span>
             <small>Compra del {{ l.date | date:'dd/MM/yyyy' }} · {{ l.supplier || 'Sin proveedor' }}<ng-container *ngIf="l.document"> · {{ l.document }}</ng-container></small>
-            <small>Entraron {{ qty(l.quantity) }} {{ unit }} · <b>quedan {{ qty(l.remaining) }}</b><ng-container *ngIf="l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container></small>
+            <small>Entraron {{ qty(l.quantity) }} {{ unitText }} · <b>quedan {{ qty(l.remaining) }}</b><ng-container *ngIf="l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container></small>
           </div>
           <label class="ml-field">N° de lote
             <input class="form-control" [(ngModel)]="l.codeValue" [ngModelOptions]="{ standalone: true }" maxlength="60" placeholder="Opcional"
@@ -78,7 +79,7 @@ const MAX_LOTS = 8;
           </table>
         </div>
       </div>
-      <small class="ml-muted" *ngIf="untracked > 0">Además hay {{ qty(untracked) }} {{ unit }} sin lote (saldos iniciales, ajustes o producción).</small>
+      <small class="ml-muted" *ngIf="untracked > 0">Además hay {{ qty(untracked) }} {{ unitText }} sin lote (saldos iniciales, ajustes o producción).</small>
       <small class="ml-muted" *ngIf="more > 0">Se muestran las {{ lots.length }} compras más recientes ({{ more }} anteriores en «Registro de Compras»).</small>
     </div>
   `,
@@ -139,6 +140,11 @@ export class MaterialLotsComponent implements OnChanges {
       },
       error: () => { this.loading = false; },
     });
+  }
+
+  /** 'units' -> 'unidades', 'kg' -> 'kilogramos'. */
+  get unitText(): string {
+    return unitLabel(this.unit).replace(/\s*\(.*\)$/, '').toLowerCase();
   }
 
   qty(n: number): string {
