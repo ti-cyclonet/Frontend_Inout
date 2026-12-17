@@ -11,6 +11,7 @@ import { decodeJwtPayload } from '../../../shared/utils/jwt.util';
 import { PANEL_KIT, PkAttention, PkRow } from '../../../shared/components/panel-kit/panel-kit.components';
 import { InfoTipComponent } from '../../../shared/components/info-tip/info-tip.component';
 import { PartnerTipComponent } from '../../../shared/components/partner-tip/partner-tip.component';
+import { todayLocal } from '../../../shared/utils/local-date';
 
 type View = 'summary' | 'receivables' | 'credits' | 'settings';
 
@@ -266,7 +267,7 @@ export class PortfolioComponent implements OnInit, OnDestroy {
     // Medios configurados en Configuración → Medios de pago
     const list: MethodOption[] = methodOptions(this.cash.cachedMethods || await firstValueFrom(this.cash.listMethods()).catch(() => null));
     const methods = list.map((m) => `<option value="${m.key}">${esc(m.label)}</option>`).join('');
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocal();
     const res = await Swal.fire({
       title: 'Registrar abono',
       width: 520,
@@ -427,7 +428,7 @@ export class PortfolioComponent implements OnInit, OnDestroy {
     const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Cartera_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.download = `Cartera_${todayLocal()}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
   }

@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { CustomersService } from '../../../shared/services/customers.service';
 import { decodeJwtPayload } from '../../../shared/utils/jwt.util';
 import { environment } from '../../../../environments/environment';
+import { todayLocal } from '../../../shared/utils/local-date';
 
 export interface PotentialCustomer {
   id: number;
@@ -132,7 +133,7 @@ export class PotentialCustomersComponent implements OnInit {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `clientes-potenciales-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `clientes-potenciales-${todayLocal()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

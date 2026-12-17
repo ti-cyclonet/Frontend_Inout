@@ -5,6 +5,7 @@ import Swal from 'sweetalert2';
 import { forkJoin } from 'rxjs';
 import { BUSINESS_GOAL, NO_SELLER, SellerReport, SellerRow, SellersService } from '../../../shared/services/sellers.service';
 import { downloadSellersXlsx } from '../../../shared/utils/sellers-xlsx';
+import { todayLocal } from '../../../shared/utils/local-date';
 
 type Preset = 'month' | 'last' | 'today' | 'custom';
 
@@ -207,7 +208,7 @@ export class SellersReportComponent implements OnInit, OnChanges {
 
   setPreset(p: Preset): void {
     this.preset = p;
-    const today = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+    const today = todayLocal();
     if (p === 'today') { this.from = today; this.to = today; }
     if (p === 'month') { this.from = `${today.slice(0, 8)}01`; this.to = today; }
     if (p === 'last') {
