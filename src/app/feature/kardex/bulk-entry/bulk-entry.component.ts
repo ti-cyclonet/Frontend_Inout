@@ -28,6 +28,8 @@ interface BulkItem {
   unitPrice: number;
   total: number;
   expirationDate: string;
+  /** N° de lote del proveedor (opcional). */
+  lotCode?: string;
 }
 
 /** Compra a medio diligenciar guardada en este navegador. */
@@ -93,7 +95,8 @@ export class BulkEntryComponent implements OnInit {
     quantity: 0,
     totalCost: 0,
     unitPrice: 0,
-    expirationDate: ''
+    expirationDate: '',
+    lotCode: ''
   };
 
   // Items list
@@ -352,7 +355,8 @@ export class BulkEntryComponent implements OnInit {
       quantity: this.currentItem.quantity,
       unitPrice: this.currentItem.unitPrice,
       total: this.currentItem.totalCost,
-      expirationDate: this.currentItem.expirationDate
+      expirationDate: this.currentItem.expirationDate,
+      lotCode: (this.currentItem.lotCode || '').trim()
     });
     this.resetCurrentItem();
     this.saveDraft();
@@ -525,7 +529,7 @@ export class BulkEntryComponent implements OnInit {
   }
 
   resetCurrentItem(): void {
-    this.currentItem = { materialId: '', materialName: '', materialCode: '', quantity: 0, totalCost: 0, unitPrice: 0, expirationDate: '' };
+    this.currentItem = { materialId: '', materialName: '', materialCode: '', quantity: 0, totalCost: 0, unitPrice: 0, expirationDate: '', lotCode: '' };
     this.materialSearch = '';
     this.filteredMaterials = this.materials;
     this.showMaterialDropdown = false;
@@ -578,7 +582,8 @@ export class BulkEntryComponent implements OnInit {
         materialId: item.materialId,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        expirationDate: item.expirationDate || undefined
+        expirationDate: item.expirationDate || undefined,
+        lotCode: item.lotCode || undefined
       }))
     }).subscribe({
       next: (invoice) => {

@@ -160,6 +160,7 @@ export class ReceiptService {
         <div class="nm">${esc(l.name)}</div>
         ${detail.length ? `<div class="sub">${detail.map(esc).join(' · ')}</div>` : ''}
         ${l.promotionName ? `<div class="sub">${esc(l.promotionName)}</div>` : ''}
+        ${l.lots ? `<div class="sub">${esc(l.lots)}</div>` : ''}
         <div class="row"><span>${esc(l.quantity)} × ${money(l.unitPrice)}</span><b>${money(l.subtotal)}</b></div>
       </div>`;
     }).join('');
@@ -308,7 +309,10 @@ export class ReceiptService {
   whatsappText(d: TicketData): string {
     const out = [`*${d.name}*`, `Comprobante de venta ${d.code}`, d.dateText, ...(d.seller ? [`Te atendió: ${d.seller}`] : []), ''];
     if (d.voided) out.push('*ANULADA*', '');
-    for (const l of d.lines) out.push(`${l.quantity} × ${l.name} — ${money(l.subtotal)}`);
+    for (const l of d.lines) {
+      out.push(`${l.quantity} × ${l.name} — ${money(l.subtotal)}`);
+      if (l.lots) out.push(`   _${l.lots}_`);
+    }
     out.push('');
     if (d.discount > 0) out.push(`Descuento: -${money(d.discount)}`);
     if (d.tax > 0) out.push(`${d.taxLabel}: ${money(d.tax)}`);
