@@ -22,6 +22,8 @@ export interface DisplayLine {
   toManufacture?: number;
   /** Producto "para armar": lo escogido ("Proteínas: Pollo, Cerdo"). */
   options?: string[];
+  /** Material de reventa: de qué lote(s) salió ("Lote L-123 · vence 31/08/2027"). */
+  lots?: string;
 }
 
 /** Lo escogido en una línea: ["Proteínas: Pollo, Cerdo", "Adiciones: Queso (+$3.000)"]. Mismo criterio que el backend (products/product-choices.ts). */
@@ -42,6 +44,19 @@ function lineOptions(it: any): string[] {
 const num = (v: any) => Number(v) || 0;
 const lineSubtotal = (it: any) => num(it?.subtotal) || num(it?.total) || num(it?.quantity) * num(it?.unitPrice);
 
+/** Texto de los lotes con los que salió un material (FEFO, guardados en la venta). */
+export function lineLots(it: any): string {
+  const lots: any[] = Array.isArray(it?.lots) ? it.lots.filter((l: any) => l?.lotId) : [];
+  if (!lots.length) return '';
+  const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const name = (l: any) => l.code || (l.expiration ? `vence ${dmy(l.expiration)}` : 'sin N°');
+  if (lots.length === 1) {
+    const l = lots[0];
+    return `Lote ${name(l)}${l.code && l.expiration ? ` · vence ${dmy(l.expiration)}` : ''}`;
+  }
+  return `Lotes ${lots.map((l) => `${name(l)} (${num(l.quantity)})`).join(', ')}`;
+}
+
 export function groupComboLines(items: any[] | null | undefined): DisplayLine[] {
   const out: DisplayLine[] = [];
   const groups = new Map<string, DisplayLine>();
@@ -57,6 +72,7 @@ export function groupComboLines(items: any[] | null | undefined): DisplayLine[] 
         ...(promo ? { promotionName: promo.name, listPrice: num(it?.listPrice) } : {}),
         ...(num(it?.toManufacture) > 0 ? { toManufacture: num(it.toManufacture) } : {}),
         ...(lineOptions(it).length ? { options: lineOptions(it) } : {}),
+        ...(lineLots(it) ? { lots: lineLots(it) } : {}),
       });
       continue;
     }

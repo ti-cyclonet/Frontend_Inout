@@ -28,6 +28,7 @@ import { amountMatches, readPaymentProof } from '../../../shared/utils/payment-p
 import { PaymentReferencesService } from '../../../shared/services/payment-references.service';
 import { firstValueFrom } from 'rxjs';
 import { CashService, MethodOption, methodOptions } from '../../../shared/services/cash.service';
+import { LotOptions, LotsService, MaterialLot, formatLotDate, lotLabel } from '../../../shared/services/lots.service';
 
 interface OrderItem {
   id: string;
@@ -40,6 +41,8 @@ interface OrderItem {
   /** Precio normal, si se aplicó una promoción. */
   listPrice?: number;
   promotionName?: string;
+  /** Lote elegido a mano (material de reventa); null = el que vence primero. */
+  lotId?: string | null;
 }
 
 interface OrderForm {
@@ -169,6 +172,46 @@ export class SaleFormComponent implements OnInit, OnDestroy {
 
   // ── Puntos de fidelización del cliente ──
   private readonly loyalty = inject(LoyaltyService);
+  private readonly lotsService = inject(LotsService);
+
+  /** Lotes de cada línea de material (por id de la línea). */
+  lotInfo: Record<string, { key: string; data?: LotOptions }> = {};
+
+  /** Consulta los lotes de las líneas de material nuevas o con otra cantidad. */
+  private refreshLots(): void {
+    const ids = new Set(this.orderData.items.map((i) => i.id));
+    for (const id of Object.keys(this.lotInfo)) if (!ids.has(id)) delete this.lotInfo[id];
+    for (const item of this.orderData.items) {
+      if (item.itemType !== 'material') continue;
+      if (item.lotId === undefined) item.lotId = null;
+      const key = `${item.productId}:${item.quantity}`;
+      const cur = this.lotInfo[item.id];
+      if (cur?.key === key) continue;
+      this.lotInfo[item.id] = { key, data: cur?.data };
+      this.lotsService.options(item.productId, Number(item.quantity) || 1).subscribe({
+        next: (d) => {
+          if (this.lotInfo[item.id]?.key !== key) return;
+          this.lotInfo[item.id] = { key, data: d };
+          if (item.lotId && !d.lots.some((l) => l.id === item.lotId && !l.expired)) item.lotId = null;
+        },
+        error: () => { if (this.lotInfo[item.id]?.key === key) this.lotInfo[item.id] = { key }; },
+      });
+    }
+  }
+
+  /** Lo que tomaría la venta sin elegir lote. */
+  fefoText(item: OrderItem): string {
+    const picks = this.lotInfo[item.id]?.data?.fefo || [];
+    const lots = picks.filter((p) => p.lotId);
+    if (!lots.length) return 'sin lote';
+    const first = lots[0];
+    const text = lotLabel(first) + (first.code && first.expiration ? ` · vence ${formatLotDate(first.expiration)}` : '');
+    return lots.length > 1 ? `${text} y ${lots.length - 1} lote(s) más` : text;
+  }
+
+  lotOptionText(l: MaterialLot): string {
+    return `${lotLabel(l)}${l.code && l.expiration ? ` · vence ${formatLotDate(l.expiration)}` : ''} · quedan ${l.remaining}${l.expired ? ' · VENCIDO' : ''}`;
+  }
   loyaltySettings: LoyaltySettings | null = null;
   points: CustomerPoints | null = null;
   redeemOn = false;
@@ -793,6 +836,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     this.orderData.subtotal = this.orderData.items.reduce((sum, item) => sum + item.total, 0);
     this.orderData.tax = taxOn(this.orderData.subtotal, this.taxPercent);
     this.orderData.total = this.orderData.subtotal + this.orderData.tax;
+    this.refreshLots();
   }
 
   /** Sube el volante (si hay) y luego hace lo de la barra del comprobante. */
@@ -1138,6 +1182,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     if (cashOpt) this.selectMethod(cashOpt);
     this.creditInfo = null;
     this.saleDate = localDay(new Date());
+    this.lotInfo = {};
     this.orderData = {
       customerId: '',
       customerName: '',

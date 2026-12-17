@@ -206,7 +206,18 @@
             </thead>
             <tbody>
               <tr *ngFor="let item of orderData.items; let i = index">
-                <td>{{ item.product }} <span class="promo-tag" *ngIf="item.promotionName">{{ item.promotionName }}</span></td>
+                <td>{{ item.product }} <span class="promo-tag" *ngIf="item.promotionName">{{ item.promotionName }}</span>
+                  <div class="lot-line" *ngIf="item.itemType === 'material' && lotInfo[item.id]?.data as L">
+                    <ng-container *ngIf="L.lots.length">
+                      <span class="lot-tag">Lote</span>
+                      <select class="lot-select" [(ngModel)]="item.lotId" [ngModelOptions]="{ standalone: true }" [attr.aria-label]="'Lote de ' + item.product">
+                        <option [ngValue]="null">Automático · {{ fefoText(item) }}</option>
+                        <option *ngFor="let l of L.lots" [ngValue]="l.id" [disabled]="l.expired">{{ lotOptionText(l) }}</option>
+                      </select>
+                    </ng-container>
+                    <small class="lot-warn" *ngIf="L.blockedByExpired && !item.lotId">Solo quedan unidades de un lote vencido: no se puede vender.</small>
+                  </div>
+                </td>
                 <td class="text-center">{{ item.quantity }}</td>
                 <td class="text-center"><s class="promo-was" *ngIf="item.promotionName">{{ formatCurrency(item.listPrice || 0) }}</s> {{ formatCurrency(item.unitPrice) }}</td>
                 <td class="text-center fw-bold">{{ formatCurrency(item.total) }}</td>

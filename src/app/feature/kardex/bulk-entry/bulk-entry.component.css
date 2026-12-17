@@ -201,6 +201,7 @@
 .price-field { flex: 0 0 130px; }
 .unit-price-field { flex: 0 0 120px; }
 .exp-field { flex: 0 0 140px; }
+.lot-field { flex: 0 0 120px; }
 .add-btn-field { align-self: flex-end; }
 
 .readonly-field {
@@ -331,7 +332,7 @@
   .due-hint { position: static; }
   .invoice-totals label { width: calc(50% - 0.4rem); }
   .add-material-row { flex-direction: column; }
-  .material-search-field, .qty-field, .price-field, .unit-price-field, .exp-field { flex: none; width: 100%; min-width: 0; }
+  .material-search-field, .qty-field, .price-field, .unit-price-field, .exp-field, .lot-field { flex: none; width: 100%; min-width: 0; }
   .supplier-grid { grid-template-columns: 1fr; }
   .movements-table { font-size: 0.72rem; min-width: 520px; }
   .movements-table thead th, .movements-table tbody td { padding: 0.3rem 0.4rem; }

@@ -793,6 +793,10 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
         const avgPrice = runningBalance > 0 ? runningValue / runningBalance : (Number(mov.unitValue) || 0);
         runningBalance -= Number(mov.quantity) || 0;
         runningValue -= (Number(mov.quantity) || 0) * avgPrice;
+        // Kardex por promedio ponderado: la salida se valora a su costo, no al
+        // precio de venta (fltUnitPrice de una venta es lo que pagó el cliente)
+        mov.unitValue = avgPrice;
+        mov.totalPrice = (Number(mov.quantity) || 0) * avgPrice;
       }
       
       mov.balanceQuantity = runningBalance;
@@ -862,6 +866,10 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
         const avgPrice = runningBalance > 0 ? runningValue / runningBalance : (Number(mov.unitValue) || 0);
         runningBalance -= Number(mov.quantity) || 0;
         runningValue -= (Number(mov.quantity) || 0) * avgPrice;
+        // Kardex por promedio ponderado: la salida se valora a su costo, no al
+        // precio de venta (fltUnitPrice de una venta es lo que pagó el cliente)
+        mov.unitValue = avgPrice;
+        mov.totalPrice = (Number(mov.quantity) || 0) * avgPrice;
       }
       
       mov.balanceQuantity = runningBalance;

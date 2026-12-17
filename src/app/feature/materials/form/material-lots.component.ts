@@ -4,26 +4,26 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { NotificationService } from '../../../shared/services/notification.service';
+import { LotMovement, LotsService, MaterialLot } from '../../../shared/services/lots.service';
 
-interface Lot {
-  id: string;
-  date: string;
-  quantity: number;
-  document: string;
-  supplier: string;
+interface Lot extends MaterialLot {
   /** YYYY-MM-DD guardado y el que se está editando. */
-  saved: string;
-  value: string;
+  savedExp: string;
+  exp: string;
+  savedCode: string;
+  codeValue: string;
   saving: boolean;
+  open: boolean;
+  movements: LotMovement[] | null;
 }
 
 /** Cuántas compras recientes se muestran: el vencimiento importa en los lotes vigentes. */
 const MAX_LOTS = 8;
 
 /**
- * Lotes (compras) del material con su fecha de vencimiento editable. El
- * vencimiento vive en cada compra, no en el material: sale de «Registro de
- * Compras» y aquí se puede corregir o quitar.
+ * Lotes (compras) del material: número, vencimiento (editables), lo que
+ * queda y a quién se vendió. Al vender, InOut toma primero el lote que vence
+ * primero (FEFO).
  */
 @Component({
   selector: 'app-material-lots',
@@ -33,21 +33,52 @@ const MAX_LOTS = 8;
     <div class="ml-box">
       <div class="ml-head">
         <b>Lotes y vencimientos</b>
-        <small>Cada compra es un lote con su propia fecha. Corrígela si cambió o déjala vacía si no vence.</small>
+        <small>Cada compra es un lote. Al vender sale primero el que vence primero; los vencidos no se pueden vender.</small>
       </div>
       <p class="ml-muted" *ngIf="loading">Cargando lotes…</p>
-      <p class="ml-muted" *ngIf="!loading && !lots.length">Este material aún no tiene compras registradas. La fecha de vencimiento se indica al registrar la compra.</p>
-      <div class="ml-row" *ngFor="let l of lots">
-        <div class="ml-info">
-          <span>{{ l.date | date:'dd/MM/yyyy' }} · {{ qty(l.quantity) }} {{ unit }}</span>
-          <small>{{ l.supplier || 'Sin proveedor' }}<ng-container *ngIf="l.document"> · {{ l.document }}</ng-container></small>
+      <p class="ml-muted" *ngIf="!loading && !lots.length">Este material aún no tiene compras registradas. El lote y su vencimiento se indican al registrar la compra.</p>
+      <div class="ml-lot" *ngFor="let l of lots" [class.ml-expired]="l.expired" [class.ml-empty]="!l.remaining">
+        <div class="ml-row">
+          <div class="ml-info">
+            <span>
+              <b>{{ l.code || 'Sin N° de lote' }}</b>
+              <span class="ml-badge ml-badge-red" *ngIf="l.expired && l.remaining">Vencido</span>
+              <span class="ml-badge" *ngIf="!l.remaining">Agotado</span>
+            </span>
+            <small>Compra del {{ l.date | date:'dd/MM/yyyy' }} · {{ l.supplier || 'Sin proveedor' }}<ng-container *ngIf="l.document"> · {{ l.document }}</ng-container></small>
+            <small>Entraron {{ qty(l.quantity) }} {{ unit }} · <b>quedan {{ qty(l.remaining) }}</b><ng-container *ngIf="l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container></small>
+          </div>
+          <label class="ml-field">N° de lote
+            <input class="form-control" [(ngModel)]="l.codeValue" [ngModelOptions]="{ standalone: true }" maxlength="60" placeholder="Opcional"
+                   [attr.aria-label]="'Número del lote del ' + (l.date | date:'dd/MM/yyyy')">
+          </label>
+          <label class="ml-field">Vence
+            <input type="date" class="form-control" [(ngModel)]="l.exp" [ngModelOptions]="{ standalone: true }"
+                   [attr.aria-label]="'Vencimiento del lote del ' + (l.date | date:'dd/MM/yyyy')">
+          </label>
+          <button type="button" class="btn btn-sm btn-primary ml-save" *ngIf="l.exp !== l.savedExp || l.codeValue.trim() !== l.savedCode" [disabled]="l.saving" (click)="save(l)">
+            {{ l.saving ? 'Guardando…' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-primary ml-who" *ngIf="l.sold" (click)="toggle(l)">
+            {{ l.open ? 'Ocultar' : '¿A quién se vendió?' }}
+          </button>
         </div>
-        <input type="date" class="form-control ml-date" [(ngModel)]="l.value" [ngModelOptions]="{ standalone: true }"
-               [attr.aria-label]="'Vencimiento del lote del ' + (l.date | date:'dd/MM/yyyy')">
-        <button type="button" class="btn btn-sm btn-primary ml-save" *ngIf="l.value !== l.saved" [disabled]="l.saving" (click)="save(l)">
-          {{ l.saving ? 'Guardando…' : 'Guardar' }}
-        </button>
+        <div class="ml-moves" *ngIf="l.open">
+          <p class="ml-muted" *ngIf="!l.movements">Cargando…</p>
+          <table *ngIf="l.movements?.length">
+            <thead><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th class="r">Cantidad</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let m of l.movements" [class.ml-rev]="m.reversed">
+                <td>{{ m.date | date:'dd/MM/yyyy' }}</td>
+                <td>{{ m.sourceType === 'ORDER' ? 'Pedido' : 'Venta' }} {{ m.code }}<span *ngIf="m.reversed"> · anulada</span></td>
+                <td>{{ m.customerName || 'Cliente mostrador' }}</td>
+                <td class="r">{{ qty(m.quantity) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+      <small class="ml-muted" *ngIf="untracked > 0">Además hay {{ qty(untracked) }} {{ unit }} sin lote (saldos iniciales, ajustes o producción).</small>
       <small class="ml-muted" *ngIf="more > 0">Se muestran las {{ lots.length }} compras más recientes ({{ more }} anteriores en «Registro de Compras»).</small>
     </div>
   `,
@@ -56,21 +87,32 @@ const MAX_LOTS = 8;
     .ml-head { display: grid; gap: 2px; margin-bottom: 8px; }
     .ml-head small, .ml-muted { color: #6b7280; font-size: .8rem; }
     .ml-muted { margin: 4px 0 0; display: block; }
-    .ml-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #eee; flex-wrap: wrap; }
-    .ml-info { flex: 1 1 180px; display: grid; font-size: .85rem; }
+    .ml-lot { border-top: 1px solid #eee; padding: 8px 0; }
+    .ml-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+    .ml-info { flex: 1 1 220px; display: grid; font-size: .85rem; gap: 1px; }
     .ml-info small { color: #6b7280; }
-    .ml-date { width: 160px; flex: 0 0 auto; }
-    .ml-save { flex: 0 0 auto; }
+    .ml-field { display: grid; font-size: .72rem; color: #6b7280; gap: 2px; }
+    .ml-field input { width: 150px; font-size: .85rem; padding: 4px 8px; }
+    .ml-save, .ml-who { flex: 0 0 auto; }
+    .ml-badge { display: inline-block; margin-left: 6px; font-size: .68rem; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: #e5e7eb; color: #4b5563; }
+    .ml-badge-red { background: #fee2e2; color: #b91c1c; }
+    .ml-empty .ml-info { opacity: .7; }
+    .ml-moves { margin-top: 6px; overflow-x: auto; }
+    .ml-moves table { width: 100%; font-size: .78rem; border-collapse: collapse; }
+    .ml-moves th, .ml-moves td { padding: 3px 6px; border-bottom: 1px solid #eee; text-align: left; }
+    .ml-moves .r { text-align: right; }
+    .ml-rev td { color: #9ca3af; text-decoration: line-through; }
   `],
 })
 export class MaterialLotsComponent implements OnChanges {
   @Input() materialId?: string | number;
   @Input() unit = '';
   lots: Lot[] = [];
+  untracked = 0;
   more = 0;
   loading = false;
 
-  constructor(private http: HttpClient, private notification: NotificationService) {}
+  constructor(private http: HttpClient, private lotsApi: LotsService, private notification: NotificationService) {}
 
   ngOnChanges(): void {
     this.load();
@@ -79,20 +121,20 @@ export class MaterialLotsComponent implements OnChanges {
   load(): void {
     this.lots = [];
     this.more = 0;
+    this.untracked = 0;
     if (!this.materialId) return;
     this.loading = true;
-    this.http.get<any[]>(`${environment.apiUrl}/purchases/material/${this.materialId}`).subscribe({
-      next: (rows) => {
-        const all = Array.isArray(rows) ? rows : [];
+    this.lotsApi.list(String(this.materialId)).subscribe({
+      next: (data) => {
+        const all = data?.lots || [];
         this.more = Math.max(0, all.length - MAX_LOTS);
-        this.lots = all.slice(0, MAX_LOTS).map((p) => {
-          const exp = p.dtmExpirationDate ? String(p.dtmExpirationDate).slice(0, 10) : '';
-          return {
-            id: p.strId, date: p.dtmDate, quantity: Number(p.fltQuantity) || 0,
-            document: p.strDocument || '', supplier: p.supplier?.strName || '',
-            saved: exp, value: exp, saving: false,
-          };
-        });
+        this.untracked = data?.untracked || 0;
+        this.lots = all.slice(0, MAX_LOTS).map((l) => ({
+          ...l,
+          savedExp: l.expiration || '', exp: l.expiration || '',
+          savedCode: l.code || '', codeValue: l.code || '',
+          saving: false, open: false, movements: null,
+        }));
         this.loading = false;
       },
       error: () => { this.loading = false; },
@@ -103,18 +145,31 @@ export class MaterialLotsComponent implements OnChanges {
     return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(n || 0);
   }
 
-  save(l: Lot): void {
+  toggle(l: Lot): void {
+    l.open = !l.open;
+    if (l.open && !l.movements) {
+      this.lotsApi.movements(l.id).subscribe({ next: (m) => (l.movements = m), error: () => (l.movements = []) });
+    }
+  }
+
+  async save(l: Lot): Promise<void> {
     l.saving = true;
-    this.http.patch(`${environment.apiUrl}/purchases/${l.id}/expiration`, { expirationDate: l.value || null }).subscribe({
-      next: () => {
-        l.saved = l.value;
-        l.saving = false;
-        this.notification.success('Vencimiento actualizado', l.value ? undefined : 'El lote quedó sin fecha de vencimiento.');
-      },
-      error: (err) => {
-        l.saving = false;
-        this.notification.error('No se pudo actualizar', err?.error?.message || 'Intenta de nuevo.');
-      },
-    });
+    const code = l.codeValue.trim();
+    try {
+      if (l.exp !== l.savedExp) {
+        await this.http.patch(`${environment.apiUrl}/purchases/${l.id}/expiration`, { expirationDate: l.exp || null }).toPromise();
+        l.savedExp = l.exp;
+      }
+      if (code !== l.savedCode) {
+        await this.lotsApi.updateCode(l.id, code || null).toPromise();
+        l.savedCode = code;
+        l.code = code || null;
+      }
+      this.notification.success('Lote actualizado', l.exp ? undefined : 'El lote quedó sin fecha de vencimiento.');
+    } catch (err: any) {
+      this.notification.error('No se pudo actualizar', err?.error?.message || 'Intenta de nuevo.');
+    } finally {
+      l.saving = false;
+    }
   }
 }

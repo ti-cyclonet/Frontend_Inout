@@ -656,3 +656,9 @@
 .points-max { border: 0; background: none; padding: 0; color: #b45309; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .points-note { display: block; margin-top: 0.35rem; font-size: 0.78rem; color: #92400e; }
 .points-err { display: block; margin-top: 0.35rem; font-size: 0.78rem; color: #b91c1c; }
+
+/* Lote de cada material (FEFO) */
+.lot-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.lot-tag { font-size: 0.68rem; font-weight: 700; color: #0057B8; background: #e0ecff; border-radius: 999px; padding: 1px 8px; }
+.lot-select { font-size: 0.75rem; padding: 2px 6px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; max-width: 100%; color: #374151; }
+.lot-warn { color: #dc2626; font-size: 0.75rem; font-weight: 600; }
