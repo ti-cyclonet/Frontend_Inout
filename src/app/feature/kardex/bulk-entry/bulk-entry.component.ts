@@ -18,6 +18,7 @@ import { environment } from '../../../../environments/environment';
 import { PayablesService, dueDateOf } from '../../../shared/services/payables.service';
 import { CashService } from '../../../shared/services/cash.service';
 import { paySupplierInvoice } from '../../../shared/utils/supplier-payment-dialog';
+import { todayLocal } from '../../../shared/utils/local-date';
 
 interface BulkItem {
   materialId: string;
@@ -76,7 +77,7 @@ export class BulkEntryComponent implements OnInit {
 
   // Document info
   documentNumber = '';
-  purchaseDate = new Date().toISOString().split('T')[0];
+  purchaseDate = todayLocal();
 
   // Materials
   materials: MaterialOption[] = [];
@@ -636,7 +637,7 @@ export class BulkEntryComponent implements OnInit {
     this.selectedSupplier = null;
     this.supplierSearch = '';
     this.documentNumber = '';
-    this.purchaseDate = new Date().toISOString().split('T')[0];
+    this.purchaseDate = todayLocal();
     this.paymentTermDays = 0;
     this.discount = 0;
     this.tax = 0;

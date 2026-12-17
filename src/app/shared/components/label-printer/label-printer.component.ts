@@ -7,6 +7,7 @@ import Swal from 'sweetalert2';
 import { ProductsService, SellableItem } from '../../services/products.service';
 import { BarcodeItemType, BarcodesService } from '../../services/barcodes.service';
 import { barcodeModules, barcodeSvg, newStoreEan13 } from '../../utils/barcode-svg';
+import { todayLocal } from '../../utils/local-date';
 
 /** Formatos de impresión (medidas en mm). */
 export interface LabelFormat {
@@ -249,7 +250,7 @@ export class LabelPrinterComponent implements OnDestroy {
         const y = f.margin.top + Math.floor(slot / f.cols) * (f.label_.h + f.gap.y);
         this.drawLabel(doc, r, x, y);
       });
-      doc.save(`etiquetas-${new Date().toISOString().slice(0, 10)}.pdf`);
+      doc.save(`etiquetas-${todayLocal()}.pdf`);
     } catch {
       Swal.fire('No se pudo generar el PDF', 'Intenta de nuevo.', 'error');
     } finally {

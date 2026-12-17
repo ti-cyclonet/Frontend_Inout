@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { EINVOICING_NOT_AVAILABLE, EinvoicingService, EinvoicingStatus, nitCheckDigit } from '../../shared/services/einvoicing.service';
 import { formatCop } from '../../shared/utils/currency.util';
+import { todayLocal } from '../../shared/utils/local-date';
 
 const RESPONSIBILITIES = [
   { code: 'R-99-PN', label: 'No aplica – otros' },
@@ -177,7 +178,7 @@ export class EinvoicingSettingsComponent implements OnInit {
   }
 
   private emptyResolution() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocal();
     return { docType: 'FACTURA', resolutionNumber: '', prefix: '', rangeFrom: 1, rangeTo: 1000, validFrom: today, validTo: '', technicalKey: '' };
   }
 }
