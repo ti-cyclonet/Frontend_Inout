@@ -22,6 +22,11 @@ export class LimitErrorInterceptor implements HttpInterceptor {
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
         if (error.status === 403 && error.error) {
+          // InOut en sitio sin licencia válida: bloqueo total, solo la pantalla de licencia
+          if (String(error.error.error || '').startsWith('LICENSE_')) {
+            if (!this.router.url.startsWith('/licencia')) this.router.navigate(['/licencia']);
+            return throwError(() => error);
+          }
           if (error.error.error === 'LIMIT_REACHED') {
             const resource = error.error.resource ?? 'recurso';
             const limit = error.error.limit ?? '—';

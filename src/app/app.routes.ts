@@ -36,11 +36,15 @@ import { kitchenHomeGuard } from './shared/guards/kitchen-home.guard';
 import { DiningComponent } from './feature/dining/dining.component';
 import { ReservationPageComponent } from './feature/marketplace/dining/reservation-page.component';
 
+import { OnpremLicenseComponent } from './feature/onprem-license/onprem-license.component';
+
 export const routes: Routes = [
     { path: ROOT_LOGIN, component: LoginComponent },
     // Enlace del correo de "¿Olvidaste tu contraseña?" (Authoriza)
     { path: 'reset-password', component: ResetPasswordComponent },
     { path: ROOT_REGISTER, component: RegisterComponent },
+    // InOut en sitio: estado e instalación de la licencia (bloqueo total sin ella)
+    { path: 'licencia', component: OnpremLicenseComponent, canActivate: [AuthGuard] },
     { path: 'module-selector', component: ModuleSelectorComponent, canActivate: [AuthGuard, kitchenHomeGuard] },
     // Pantalla de preparación (cocina): a pantalla completa, sin el menú de la app
     { path: 'cocina', component: KitchenComponent, canActivate: [AuthGuard] },
