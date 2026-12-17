@@ -189,7 +189,7 @@
 
             <!-- Vencimiento: vive en cada compra (lote); aquí se corrige -->
             <div class="form-group full-width" *ngIf="isEditMode && materialId">
-              <app-material-lots [materialId]="materialId" [unit]="materialForm.get('measurementUnit')?.value || ''"></app-material-lots>
+              <app-material-lots [lotsOn]="!!(lotsOn$ | async)" [materialId]="materialId" [unit]="materialForm.get('measurementUnit')?.value || ''"></app-material-lots>
             </div>
           </div>
         </div>

@@ -73,7 +73,7 @@
           </div>
 
           <!-- Plazo -->
-          <div class="search-field term-field">
+          <div class="search-field term-field" *ngIf="payablesOn">
             <label class="search-label">Plazo (días)</label>
             <input type="number" min="0" max="365" step="1" class="form-control search-input" [(ngModel)]="paymentTermDays" (ngModelChange)="saveDraft()" title="0 = de contado">
             <small class="due-hint">{{ +paymentTermDays ? 'Vence ' + (dueDate | date:'dd/MM/yyyy') : 'De contado' }}</small>
@@ -151,7 +151,7 @@
             <label class="search-label">Valor Unitario</label>
             <input type="text" class="form-control search-input readonly-field" [value]="formatCurrency(currentItem.unitPrice)" readonly title="Calculado automáticamente">
           </div>
-          <div class="add-field lot-field">
+          <div class="add-field lot-field" *ngIf="lotsOn">
             <label class="search-label">N° de lote</label>
             <input type="text" class="form-control search-input" [(ngModel)]="currentItem.lotCode" maxlength="60" placeholder="Opcional" title="Número de lote del proveedor (opcional)">
           </div>
@@ -192,7 +192,7 @@
                 <th>Cantidad</th>
                 <th>Valor Unitario</th>
                 <th>Total</th>
-                <th>Lote</th>
+                <th *ngIf="lotsOn">Lote</th>
                 <th>Vencimiento</th>
                 <th></th>
               </tr>
@@ -204,7 +204,7 @@
                 <td class="text-center">{{ formatNumber(item.quantity) }}</td>
                 <td class="text-right">{{ formatCurrency(item.unitPrice) }}</td>
                 <td class="text-right fw-bold">{{ formatCurrency(item.total) }}</td>
-                <td class="text-center">{{ item.lotCode || '-' }}</td>
+                <td class="text-center" *ngIf="lotsOn">{{ item.lotCode || '-' }}</td>
                 <td class="text-center">{{ item.expirationDate || '-' }}</td>
                 <td class="text-center">
                   <button class="btn btn-outline-danger btn-sm btn-remove-item" (click)="removeItem(i)" type="button">✕</button>
@@ -217,7 +217,7 @@
                 <td class="text-center fw-bold">{{ formatNumber(totalQuantity) }}</td>
                 <td></td>
                 <td class="text-right fw-bold total-cell">{{ formatCurrency(grandTotal) }}</td>
-                <td colspan="3"></td>
+                <td [attr.colspan]="lotsOn ? 3 : 2"></td>
               </tr>
             </tfoot>
           </table>

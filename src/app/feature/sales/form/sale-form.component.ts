@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PointsPipe } from '../../../shared/pipes/points.pipe';
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { Seller, SellersService } from '../../../shared/services/sellers.service';
@@ -179,6 +180,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
 
   /** Consulta los lotes de las líneas de material nuevas o con otra cantidad. */
   private refreshLots(): void {
+    if (!this.lotsOn) { this.lotInfo = {}; return; }
     const ids = new Set(this.orderData.items.map((i) => i.id));
     for (const id of Object.keys(this.lotInfo)) if (!ids.has(id)) delete this.lotInfo[id];
     for (const item of this.orderData.items) {
@@ -441,6 +443,12 @@ export class SaleFormComponent implements OnInit, OnDestroy {
 
   /** Ventas a crédito, si el negocio las usa (Configuración › Funciones de mi negocio). */
   readonly creditModule$ = inject(BusinessModulesService).on$('credit');
+
+  /** Funciones de mi negocio que cambian el formulario (vendedor, lotes). */
+  private readonly bm = inject(BusinessModulesService);
+  private readonly bmSub = this.bm.modules$.pipe(takeUntilDestroyed()).subscribe(() => this.refreshLots());
+  get sellersOn(): boolean { return this.bm.isOn('sellers'); }
+  get lotsOn(): boolean { return this.bm.isOn('lots'); }
 
   /** Vendedor de la venta: el último elegido en este turno o quien registra. */
   private readonly sellersService = inject(SellersService);

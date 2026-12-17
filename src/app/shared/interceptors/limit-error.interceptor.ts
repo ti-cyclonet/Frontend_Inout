@@ -46,6 +46,15 @@ export class LimitErrorInterceptor implements HttpInterceptor {
               confirmButtonText: 'Ver planes',
               cancelButtonText: 'Entendido',
             }).then((r) => { if (r.isConfirmed) this.router.navigate(['/plan']); });
+          } else if (error.error.error === 'MODULE_DISABLED') {
+            Swal.fire({
+              icon: 'info',
+              title: 'Función desactivada',
+              text: error.error.message ?? 'Esta función está desactivada en tu negocio. Actívala en Configuración › Funciones de mi negocio.',
+              showCancelButton: true,
+              confirmButtonText: 'Ir a Configuración',
+              cancelButtonText: 'Entendido',
+            }).then((r) => { if (r.isConfirmed) this.router.navigate(['/setting']); });
           } else if (error.error.error === 'CONTRACT_INACTIVE') {
             const message =
               error.error.message ??

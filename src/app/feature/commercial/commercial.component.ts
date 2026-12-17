@@ -44,7 +44,7 @@ const COMMERCIAL_TAB_OF: Record<string, 'dashboard' | 'sales' | 'cash' | 'orders
         <button class="tab-button" [class.active]="activeTab === 'sales'" (click)="activeTab = 'sales'">
           Ventas Directas
         </button>
-        <button class="tab-button" [class.active]="activeTab === 'cash'" (click)="activeTab = 'cash'">
+        <button class="tab-button" *ngIf="cash$ | async" [class.active]="activeTab === 'cash'" (click)="activeTab = 'cash'">
           Caja
         </button>
         <button class="tab-button" [class.active]="activeTab === 'orders'" (click)="activeTab = 'orders'">
@@ -173,6 +173,7 @@ export class CommercialComponent {
   /** Pestañas según las funciones del negocio (Configuración). */
   private readonly modules = inject(BusinessModulesService);
   readonly credit$ = this.modules.on$('credit');
+  readonly cash$ = this.modules.on$('cash');
   readonly giftCards$ = this.modules.on$('giftCards');
 
   constructor(private router: Router, route: ActivatedRoute) {

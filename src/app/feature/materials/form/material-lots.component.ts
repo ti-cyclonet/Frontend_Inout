@@ -34,22 +34,23 @@ const MAX_LOTS = 8;
     <div class="ml-box">
       <div class="ml-head">
         <b>Lotes y vencimientos</b>
-        <small>Cada compra es un lote. Al vender sale primero el que vence primero; los vencidos no se pueden vender.</small>
+        <small *ngIf="lotsOn">Cada compra es un lote. Al vender sale primero el que vence primero; los vencidos no se pueden vender.</small>
+        <small *ngIf="!lotsOn">El vencimiento va en cada compra; aquí lo corriges.</small>
       </div>
       <p class="ml-muted" *ngIf="loading">Cargando lotes…</p>
       <p class="ml-muted" *ngIf="!loading && !lots.length">Este material aún no tiene compras registradas. El lote y su vencimiento se indican al registrar la compra.</p>
-      <div class="ml-lot" *ngFor="let l of lots" [class.ml-expired]="l.expired" [class.ml-empty]="!l.remaining">
+      <div class="ml-lot" *ngFor="let l of lots" [class.ml-expired]="l.expired" [class.ml-empty]="lotsOn && !l.remaining">
         <div class="ml-row">
           <div class="ml-info">
             <span>
-              <b>{{ l.code || 'Sin N° de lote' }}</b>
+              <b>{{ lotsOn ? (l.code || 'Sin N° de lote') : 'Compra ' + (l.document || '') }}</b>
               <span class="ml-badge ml-badge-red" *ngIf="l.expired && l.remaining">Vencido</span>
-              <span class="ml-badge" *ngIf="!l.remaining">Agotado</span>
+              <span class="ml-badge" *ngIf="lotsOn && !l.remaining">Agotado</span>
             </span>
             <small>Compra del {{ l.date | date:'dd/MM/yyyy' }} · {{ l.supplier || 'Sin proveedor' }}<ng-container *ngIf="l.document"> · {{ l.document }}</ng-container></small>
-            <small>Entraron {{ qty(l.quantity) }} {{ unitText }} · <b>quedan {{ qty(l.remaining) }}</b><ng-container *ngIf="l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container></small>
+            <small>Entraron {{ qty(l.quantity) }} {{ unitText }}<ng-container *ngIf="lotsOn"> · <b>quedan {{ qty(l.remaining) }}</b></ng-container><ng-container *ngIf="lotsOn && l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container></small>
           </div>
-          <label class="ml-field">N° de lote
+          <label class="ml-field" *ngIf="lotsOn">N° de lote
             <input class="form-control" [(ngModel)]="l.codeValue" [ngModelOptions]="{ standalone: true }" maxlength="60" placeholder="Opcional"
                    [attr.aria-label]="'Número del lote del ' + (l.date | date:'dd/MM/yyyy')">
           </label>
@@ -60,7 +61,7 @@ const MAX_LOTS = 8;
           <button type="button" class="btn btn-sm btn-primary ml-save" *ngIf="l.exp !== l.savedExp || l.codeValue.trim() !== l.savedCode" [disabled]="l.saving" (click)="save(l)">
             {{ l.saving ? 'Guardando…' : 'Guardar' }}
           </button>
-          <button type="button" class="btn btn-sm btn-outline-primary ml-who" *ngIf="l.sold" (click)="toggle(l)">
+          <button type="button" class="btn btn-sm btn-outline-primary ml-who" *ngIf="lotsOn && l.sold" (click)="toggle(l)">
             {{ l.open ? 'Ocultar' : '¿A quién se vendió?' }}
           </button>
         </div>
@@ -79,7 +80,7 @@ const MAX_LOTS = 8;
           </table>
         </div>
       </div>
-      <small class="ml-muted" *ngIf="untracked > 0">Además hay {{ qty(untracked) }} {{ unitText }} sin lote (saldos iniciales, ajustes o producción).</small>
+      <small class="ml-muted" *ngIf="lotsOn && untracked > 0">Además hay {{ qty(untracked) }} {{ unitText }} sin lote (saldos iniciales, ajustes o producción).</small>
       <small class="ml-muted" *ngIf="more > 0">Se muestran las {{ lots.length }} compras más recientes ({{ more }} anteriores en «Registro de Compras»).</small>
     </div>
   `,
@@ -108,6 +109,8 @@ const MAX_LOTS = 8;
 export class MaterialLotsComponent implements OnChanges {
   @Input() materialId?: string | number;
   @Input() unit = '';
+  /** Lotes y vencimientos activa: N° de lote, saldo y a quién se vendió. Si no, solo el vencimiento. */
+  @Input() lotsOn = true;
   lots: Lot[] = [];
   untracked = 0;
   more = 0;

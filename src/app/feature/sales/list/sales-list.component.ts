@@ -1,3 +1,4 @@
+import { BusinessModulesService } from '../../../shared/services/business-modules.service';
 import { PointsPipe } from '../../../shared/pipes/points.pipe';
 import { EinvoicingService } from '../../../shared/services/einvoicing.service';
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnDestroy, OnInit, Output, ViewChild, inject } from '@angular/core';
@@ -54,7 +55,7 @@ import { SellersReportComponent } from '../sellers-report/sellers-report.compone
             </button>
           </div>
 
-          <a class="action-link" (click)="viewMode = viewMode === 'sellers' ? 'table' : 'sellers'" style="cursor:pointer;"
+          <a class="action-link" *ngIf="sellersOn$ | async" (click)="viewMode = viewMode === 'sellers' ? 'table' : 'sellers'" style="cursor:pointer;"
              [class.action-link-active]="viewMode === 'sellers'" title="Cuánto vendió cada vendedor en un período">
             <svg viewBox="0 0 16 16" width="16" height="16">
               <use xlink:href="./assets/icons/bootstrap-icons.svg#people" />
@@ -870,6 +871,8 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
   sellerFilter = '';
   sellerOptions: { id: string; name: string }[] = [];
   private readonly sellersService = inject(SellersService);
+  /** «Por vendedor» solo si el negocio usa vendedor en la venta. */
+  readonly sellersOn$ = inject(BusinessModulesService).on$('sellers');
   showViewModal = false;
   exporting = false;
   voiding = false;

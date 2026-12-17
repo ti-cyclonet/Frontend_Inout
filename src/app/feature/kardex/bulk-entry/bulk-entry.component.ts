@@ -1,4 +1,6 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BusinessModulesService } from '../../../shared/services/business-modules.service';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -124,6 +126,12 @@ export class BulkEntryComponent implements OnInit {
 
   @ViewChild('materialInput') materialInput?: ElementRef<HTMLInputElement>;
   @ViewChild('qtyInput') qtyInput?: ElementRef<HTMLInputElement>;
+
+  /** Funciones de mi negocio: plazo (cuentas por pagar) y N° de lote. */
+  private readonly bm = inject(BusinessModulesService);
+  private readonly bmSub = this.bm.modules$.pipe(takeUntilDestroyed()).subscribe();
+  get payablesOn(): boolean { return this.bm.isOn('payables'); }
+  get lotsOn(): boolean { return this.bm.isOn('lots'); }
 
   constructor(
     private http: HttpClient,
@@ -608,16 +616,17 @@ export class BulkEntryComponent implements OnInit {
         this.resetForm();
         this.loadMaterials();
 
-        const due = invoice.paymentTermDays
+        const paid = invoice.status === 'PAGADA';
+        const due = paid ? 'Quedó pagada de contado.' : invoice.paymentTermDays
           ? `Vence el <strong>${invoice.dueDate.split('-').reverse().join('/')}</strong> (${invoice.paymentTermDays} días).`
           : 'De contado: vence hoy.';
         Swal.fire({
           icon: 'success',
           title: `Compra ${invoice.code} registrada`,
           html: `Entraron <strong>${count}</strong> material(es) de la factura <strong>${invoice.supplierInvoiceNumber}</strong>.`
-            + `<br>Total por pagar: <strong>${this.formatCurrency(invoice.total)}</strong>. ${due}`,
+            + `<br>${paid ? 'Total' : 'Total por pagar'}: <strong>${this.formatCurrency(invoice.total)}</strong>. ${due}`,
           confirmButtonColor: '#0066CC',
-          showDenyButton: invoice.total > 0,
+          showDenyButton: invoice.total > 0 && !paid,
           denyButtonColor: '#16a34a',
           showCancelButton: true,
           confirmButtonText: '📄 Comprobante',

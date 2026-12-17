@@ -1,5 +1,6 @@
+import { BusinessModulesService } from '../../../shared/services/business-modules.service';
 import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
-import { Component, OnInit, Input, Output, EventEmitter, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, OnChanges, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -56,6 +57,9 @@ export class MaterialFormComponent implements OnInit, OnChanges {
     code: '',
     description: ''
   };
+
+  /** Lotes y vencimientos (FEFO): si está apagada, solo se corrige el vencimiento. */
+  readonly lotsOn$ = inject(BusinessModulesService).on$('lots');
 
   constructor(
     private fb: FormBuilder,
