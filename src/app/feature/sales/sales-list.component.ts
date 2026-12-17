@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import Swal from 'sweetalert2';
 import { environment } from '../../../environments/environment';
+import { todayLocal } from '../../shared/utils/local-date';
 
 @Component({
   selector: 'app-sales-list',
@@ -23,7 +24,7 @@ export class SalesListComponent implements OnInit {
     quantity: 0,
     unitPrice: 0,
     customerName: '',
-    date: new Date().toISOString().split('T')[0]
+    date: todayLocal()
   };
 
   private baseUrl = environment.apiUrl;
@@ -75,7 +76,7 @@ export class SalesListComponent implements OnInit {
       quantity: 0,
       unitPrice: 0,
       customerName: '',
-      date: new Date().toISOString().split('T')[0]
+      date: todayLocal()
     };
   }
 

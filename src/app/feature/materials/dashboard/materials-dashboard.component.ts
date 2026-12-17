@@ -13,6 +13,7 @@ import { environment } from '../../../../environments/environment';
 import { CategoryService } from '../../../shared/services/category/category.service';
 import { PLANTILLA_MATERIALES_BASE64 } from './plantilla-materiales';
 import { MaterialsInsightsComponent } from './materials-insights.component';
+import { todayLocal } from '../../../shared/utils/local-date';
 
 @Component({
   selector: 'app-materials-dashboard',
@@ -131,7 +132,7 @@ export class MaterialsDashboardComponent implements OnInit, OnChanges {
         }));
         const totalValue = items.reduce((sum: number, item: any) => sum + item.totalValue, 0);
         this.documentsService.generateInventoryReport({
-          date: new Date().toISOString().split('T')[0],
+          date: todayLocal(),
           items,
           totalValue,
           totalItems: items.length

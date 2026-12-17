@@ -16,6 +16,7 @@ import { InfoTipComponent } from '../../shared/components/info-tip/info-tip.comp
 import * as ExcelJS from 'exceljs';
 import { environment } from '../../../environments/environment';
 import { convertUnits, isPackUnit } from '../../shared/utils/unit-conversion.util';
+import { todayLocal } from '../../shared/utils/local-date';
 
 @Component({
   selector: 'app-kardex',
@@ -56,7 +57,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
   showCreateSupplier = false;
   
   entryData = {
-    date: new Date().toISOString().split('T')[0],
+    date: todayLocal(),
     quantity: 0,
     unitValue: 0,
     totalPurchaseValue: 0,
@@ -66,7 +67,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
   };
   
   productEntryData = {
-    date: new Date().toISOString().split('T')[0],
+    date: todayLocal(),
     quantity: 0,
     batchReference: '',
     unitCost: 0
@@ -475,7 +476,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
     this.showEntryModal = false;
     this.currentStep = 1;
     this.entryData = {
-      date: new Date().toISOString().split('T')[0],
+      date: todayLocal(),
       quantity: 0,
       unitValue: 0,
       totalPurchaseValue: 0,
@@ -571,8 +572,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
   }
 
   private todayIso(): string {
-    const d = new Date();
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return todayLocal();
   }
 
   registerOpening(): void {
@@ -1019,7 +1019,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
     this.showProductEntryModal = false;
     this.productStep = 1;
     this.productEntryData = {
-      date: new Date().toISOString().split('T')[0],
+      date: todayLocal(),
       quantity: 0,
       batchReference: '',
       unitCost: 0
@@ -1191,7 +1191,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
           fltQuantity: quantity,
           fltUnitPrice: this.selectedMaterial.price || 0,
           strNotes: notes || `Salida: ${reason}`,
-          dtmDate: new Date().toISOString().split('T')[0]
+          dtmDate: todayLocal()
         };
 
         this.http.post(`${this.baseUrl}/inventory-movements`, movementData).subscribe({
@@ -1435,7 +1435,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Kardex_${this.selectedMaterial.code}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    a.download = `Kardex_${this.selectedMaterial.code}_${todayLocal()}.xlsx`;
     a.click();
     window.URL.revokeObjectURL(url);
   }

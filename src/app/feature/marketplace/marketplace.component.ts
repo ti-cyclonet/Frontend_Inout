@@ -39,6 +39,7 @@ import { LineCustom, ORDER_CUSTOM_LIMITS, OrderCustomSettings, customKey, custom
 import { HomeSector, HomeStore, MarketHomeComponent } from './market-home/market-home.component';
 import { TenantBrandingService } from '../../shared/services/tenant-branding.service';
 import { StoreSchedule, isOpenAt, nextOpeningLabel, showsHours, todayStatus, weeklyHours } from './store-hours';
+import { toLocalDateInput } from '../../shared/utils/local-date';
 
 /** Forma de pago ofrecida en el checkout (ver Backend orders/payment-plans.ts). */
 interface PlanChoice {
@@ -479,7 +480,7 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   readonly maxBirthdate = (() => {
     const d = new Date();
     d.setFullYear(d.getFullYear() - 18);
-    return d.toISOString().slice(0, 10);
+    return toLocalDateInput(d);
   })();
   /** Aceptación para crear/vincular la cuenta. */
   accountConsents = { terms: false, habeasData: false };

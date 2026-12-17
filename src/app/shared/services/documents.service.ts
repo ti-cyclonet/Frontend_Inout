@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { taxLabelFor } from './tax.service';
 import { TenantBrandingService, drawPdfLogo } from './tenant-branding.service';
+import { todayLocal } from '../utils/local-date';
 
 /**
  * Servicio unificado de generación de documentos PDF para InOut.
@@ -520,7 +521,7 @@ export class DocumentsService {
     const { default: autoTable } = await import('jspdf-autotable');
 
     const doc = new jsPDF();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocal();
     await this.drawHeader(doc, 'ESTADO DE CUENTA', today);
 
     let y = 50;
