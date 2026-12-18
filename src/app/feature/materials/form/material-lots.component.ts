@@ -48,7 +48,7 @@ const MAX_LOTS = 8;
               <span class="ml-badge" *ngIf="lotsOn && !l.remaining">Agotado</span>
             </span>
             <small>Compra del {{ l.date | date:'dd/MM/yyyy' }} · {{ l.supplier || 'Sin proveedor' }}<ng-container *ngIf="l.document"> · {{ l.document }}</ng-container></small>
-            <small>Entraron {{ qty(l.quantity) }} {{ unitText }}<ng-container *ngIf="lotsOn"> · <b>quedan {{ qty(l.remaining) }}</b></ng-container><ng-container *ngIf="lotsOn && l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container></small>
+            <small>Entraron {{ qty(l.quantity) }} {{ unitText }}<ng-container *ngIf="lotsOn"> · <b>quedan {{ qty(l.remaining) }}</b></ng-container><ng-container *ngIf="lotsOn && l.sold"> · vendidas {{ qty(l.sold) }} en {{ l.documents }} venta(s)</ng-container><ng-container *ngIf="lotsOn && l.writtenOff"> · dadas de baja {{ qty(l.writtenOff) }} en {{ l.writeOffDocuments }} salida(s)</ng-container></small>
           </div>
           <label class="ml-field" *ngIf="lotsOn">N° de lote
             <input class="form-control" [(ngModel)]="l.codeValue" [ngModelOptions]="{ standalone: true }" maxlength="60" placeholder="Opcional"
@@ -61,19 +61,19 @@ const MAX_LOTS = 8;
           <button type="button" class="btn btn-sm btn-primary ml-save" *ngIf="l.exp !== l.savedExp || l.codeValue.trim() !== l.savedCode" [disabled]="l.saving" (click)="save(l)">
             {{ l.saving ? 'Guardando…' : 'Guardar' }}
           </button>
-          <button type="button" class="btn btn-sm btn-outline-primary ml-who" *ngIf="lotsOn && l.sold" (click)="toggle(l)">
-            {{ l.open ? 'Ocultar' : '¿A quién se vendió?' }}
+          <button type="button" class="btn btn-sm btn-outline-primary ml-who" *ngIf="lotsOn && (l.sold || l.writtenOff)" (click)="toggle(l)">
+            {{ l.open ? 'Ocultar' : l.sold ? '¿A quién se vendió?' : 'Ver salidas' }}
           </button>
         </div>
         <div class="ml-moves" *ngIf="l.open">
           <p class="ml-muted" *ngIf="!l.movements">Cargando…</p>
           <table *ngIf="l.movements?.length">
-            <thead><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th class="r">Cantidad</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Documento</th><th>Cliente o motivo</th><th class="r">Cantidad</th></tr></thead>
             <tbody>
               <tr *ngFor="let m of l.movements" [class.ml-rev]="m.reversed">
                 <td>{{ m.date | date:'dd/MM/yyyy' }}</td>
-                <td>{{ m.sourceType === 'ORDER' ? 'Pedido' : 'Venta' }} {{ m.code }}<span *ngIf="m.reversed"> · anulada</span></td>
-                <td>{{ m.customerName || 'Cliente mostrador' }}</td>
+                <td>{{ docLabel(m) }} {{ m.code }}<span *ngIf="m.reversed"> · anulada</span></td>
+                <td>{{ who(m) }}</td>
                 <td class="r">{{ qty(m.quantity) }}</td>
               </tr>
             </tbody>
@@ -152,6 +152,17 @@ export class MaterialLotsComponent implements OnChanges {
 
   qty(n: number): string {
     return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(n || 0);
+  }
+
+  /** Venta, pedido o salida de inventario (baja por vencimiento, merma…). */
+  docLabel(m: LotMovement): string {
+    return m.sourceType === 'ORDER' ? 'Pedido' : m.sourceType === 'ADJUST' ? 'Salida' : 'Venta';
+  }
+
+  /** El cliente de la venta; en una salida, su motivo (sin repetir el consecutivo). */
+  who(m: LotMovement): string {
+    if (m.sourceType === 'ADJUST') return (m.customerName || 'Salida de inventario').replace(/\s*\([^)]*\)\s*$/, '');
+    return m.customerName || 'Cliente mostrador';
   }
 
   toggle(l: Lot): void {
