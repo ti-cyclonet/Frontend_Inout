@@ -1,3 +1,4 @@
+import { InventoryDocsComponent } from '../inventory-docs/inventory-docs.component';
 import { BusinessModulesService } from '../../shared/services/business-modules.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -10,17 +11,17 @@ import { BulkEntryComponent } from '../kardex/bulk-entry/bulk-entry.component';
 import { PayablesComponent } from '../payables/payables.component';
 import { SuppliersAdminComponent } from '../payables/suppliers-admin.component';
 
-type MaterialsTab = 'dashboard' | 'list' | 'composition' | 'bulk-entry' | 'payables' | 'suppliers';
+type MaterialsTab = 'dashboard' | 'list' | 'composition' | 'bulk-entry' | 'payables' | 'suppliers' | 'docs';
 
 /** Pestaña de ?tab= (enlaces de los paneles). */
 const TAB_OF: Record<string, MaterialsTab> = {
-  panel: 'dashboard', materiales: 'list', compuestos: 'composition', compras: 'bulk-entry', porpagar: 'payables', proveedores: 'suppliers',
+  panel: 'dashboard', materiales: 'list', compuestos: 'composition', compras: 'bulk-entry', porpagar: 'payables', proveedores: 'suppliers', movimientos: 'docs',
 };
 
 @Component({
   selector: 'app-materials-demo',
   standalone: true,
-  imports: [CommonModule, MaterialsDashboardComponent, MaterialsListComponent, MaterialFormComponent, MaterialCompositionComponent, BulkEntryComponent, PayablesComponent, SuppliersAdminComponent],
+  imports: [CommonModule, InventoryDocsComponent, MaterialsDashboardComponent, MaterialsListComponent, MaterialFormComponent, MaterialCompositionComponent, BulkEntryComponent, PayablesComponent, SuppliersAdminComponent],
   template: `
     <div class="demo-container">
       <div class="demo-header">
@@ -52,6 +53,13 @@ const TAB_OF: Record<string, MaterialsTab> = {
           (click)="activeTab = 'bulk-entry'">
           Registro de Compras
         </button>
+        <button
+          class="tab-button"
+          *ngIf="stockDocs$ | async"
+          [class.active]="activeTab === 'docs'"
+          (click)="activeTab = 'docs'">
+          Entradas y salidas
+        </button>
         <button 
           class="tab-button" 
           *ngIf="payables$ | async"
@@ -72,6 +80,7 @@ const TAB_OF: Record<string, MaterialsTab> = {
         <app-materials-list *ngIf="activeTab === 'list'" [refreshTrigger]="refreshTrigger" (openCreateModal)="showCreateModal = true" (openEditModal)="openEditModal($event)"></app-materials-list>
         <app-material-composition *ngIf="activeTab === 'composition' && isManufacturing" [externalModalControl]="showCompositionModal" [editMaterialId]="editMaterialId" [initialStep]="initialStep"></app-material-composition>
         <app-bulk-entry *ngIf="activeTab === 'bulk-entry'"></app-bulk-entry>
+        <app-inventory-docs *ngIf="activeTab === 'docs'" [start]="docStart"></app-inventory-docs>
         <app-payables *ngIf="activeTab === 'payables'" [supplier]="payablesSupplier"></app-payables>
         <app-suppliers-admin *ngIf="activeTab === 'suppliers'" (openPayables)="openPayables($event)"></app-suppliers-admin>
       </div>
@@ -175,6 +184,10 @@ export class MaterialsDemoComponent implements OnInit {
   
   /** «Por pagar», si el negocio usa cuentas por pagar. */
   readonly payables$ = inject(BusinessModulesService).on$('payables');
+  /** «Entradas y salidas», si el negocio usa documentos de inventario. */
+  readonly stockDocs$ = inject(BusinessModulesService).on$('stockDocs');
+  /** Ítem con el que se abre una salida (desde el Kardex). */
+  docStart: { type: 'IN' | 'OUT'; itemType: 'material' | 'composite' | 'product'; itemId: string } | null = null;
 
   constructor(private route: ActivatedRoute) {}
   
@@ -183,6 +196,9 @@ export class MaterialsDemoComponent implements OnInit {
       // Accesos de "Requiere atención": abren la pestaña exacta
       const tab = TAB_OF[params['tab']];
       if (tab) this.activeTab = tab;
+      if (tab === 'docs' && params['item'] && ['material', 'composite', 'product'].includes(params['itemType'])) {
+        this.docStart = { type: params['type'] === 'IN' ? 'IN' : 'OUT', itemType: params['itemType'], itemId: params['item'] };
+      }
       if (params['edit'] && params['step']) {
         this.editMaterialId = params['edit'];
         this.initialStep = parseInt(params['step']);
