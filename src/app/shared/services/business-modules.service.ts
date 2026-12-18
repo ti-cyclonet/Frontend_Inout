@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 
 export type ModuleKey =
   | 'cash' | 'sellers' | 'commissions' | 'credit' | 'loyalty' | 'combos' | 'giftCards'
-  | 'payables' | 'lots' | 'delivery' | 'kitchen' | 'tables';
+  | 'payables' | 'lots' | 'stockDocs' | 'delivery' | 'kitchen' | 'tables';
 
 /** Funciones nuevas o propias de un sector: mientras no se sabe, no se muestran. */
 const OFF_UNTIL_KNOWN: ModuleKey[] = ['kitchen', 'tables', 'lots'];
