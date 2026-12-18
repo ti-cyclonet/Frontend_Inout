@@ -111,6 +111,7 @@
               #quantityInput
               class="form-control"
               [(ngModel)]="currentItem.quantity" 
+              (ngModelChange)="onQuantityChange()"
               name="quantity"
               placeholder="0"
               min="1"
@@ -130,6 +131,9 @@
               [ngModelOptions]="{standalone: true}">
             <small class="promo-hint" *ngIf="currentItem.promotionName">
               <s>{{ formatCurrency(currentItem.listPrice) }}</s> · Promo: {{ currentItem.promotionName }}
+            </small>
+            <small class="pl-hint" *ngIf="currentItem.priceListLabel && currentItem.unitPrice === currentItem.suggestedPrice" [title]="currentItem.priceListLabel">
+              <s *ngIf="currentItem.listPrice !== currentItem.unitPrice">{{ formatCurrency(currentItem.listPrice) }}</s> · {{ currentItem.priceListLabel }}
             </small>
           </div>
           <div class="form-group add-button-field">
@@ -206,7 +210,7 @@
             </thead>
             <tbody>
               <tr *ngFor="let item of orderData.items; let i = index">
-                <td>{{ item.product }} <span class="promo-tag" *ngIf="item.promotionName">{{ item.promotionName }}</span>
+                <td>{{ item.product }} <span class="promo-tag" *ngIf="item.promotionName">{{ item.promotionName }}</span><span class="pl-tag" *ngIf="item.priceListLabel" title="Precio de la lista del cliente">{{ item.priceListLabel }}</span>
                   <div class="lot-line" *ngIf="item.itemType === 'material' && lotInfo[item.id]?.data as L">
                     <ng-container *ngIf="L.lots.length">
                       <span class="lot-tag">Lote</span>
@@ -219,7 +223,7 @@
                   </div>
                 </td>
                 <td class="text-center">{{ item.quantity }}</td>
-                <td class="text-center"><s class="promo-was" *ngIf="item.promotionName">{{ formatCurrency(item.listPrice || 0) }}</s> {{ formatCurrency(item.unitPrice) }}</td>
+                <td class="text-center"><s class="promo-was" *ngIf="(item.promotionName || item.priceListLabel) && item.listPrice && item.listPrice !== item.unitPrice">{{ formatCurrency(item.listPrice || 0) }}</s> {{ formatCurrency(item.unitPrice) }}</td>
                 <td class="text-center fw-bold">{{ formatCurrency(item.total) }}</td>
                 <td class="text-center col-action">
                   <button type="button" class="btn-remove" (click)="removeItem(i)" title="Eliminar producto">

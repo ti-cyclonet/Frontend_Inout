@@ -4,11 +4,11 @@ import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type ModuleKey =
-  | 'cash' | 'sellers' | 'commissions' | 'credit' | 'loyalty' | 'combos' | 'giftCards'
+  | 'cash' | 'sellers' | 'commissions' | 'priceLists' | 'credit' | 'loyalty' | 'combos' | 'giftCards'
   | 'payables' | 'lots' | 'stockDocs' | 'delivery' | 'kitchen' | 'tables';
 
 /** Funciones nuevas o propias de un sector: mientras no se sabe, no se muestran. */
-const OFF_UNTIL_KNOWN: ModuleKey[] = ['kitchen', 'tables', 'lots'];
+const OFF_UNTIL_KNOWN: ModuleKey[] = ['kitchen', 'tables', 'lots', 'priceLists'];
 
 export interface BusinessModule {
   key: ModuleKey;

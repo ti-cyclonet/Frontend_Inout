@@ -1,14 +1,17 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { take } from 'rxjs/operators';
 import { CustomersListComponent } from './list/customers-list.component';
 import { CustomerFormComponent } from './form/customer-form.component';
 import { CustomersDashboardComponent } from './dashboard/customers-dashboard.component';
+import { PriceListsComponent } from './price-lists/price-lists.component';
+import { BusinessModulesService } from '../../shared/services/business-modules.service';
 
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [CommonModule, RouterModule, CustomersListComponent, CustomerFormComponent, CustomersDashboardComponent],
+  imports: [CommonModule, RouterModule, CustomersListComponent, CustomerFormComponent, CustomersDashboardComponent, PriceListsComponent],
   templateUrl: './customers.component.html',
   styles: [`
     .customers-container {
@@ -45,10 +48,17 @@ import { CustomersDashboardComponent } from './dashboard/customers-dashboard.com
     .modal-backdrop { z-index: 1040; }
   `]
 })
-export class CustomersComponent {
+export class CustomersComponent implements OnInit {
   @Input() embedded = false;
+  private readonly bm = inject(BusinessModulesService);
 
-  activeTab: 'panel' | 'list' = 'panel';
+  activeTab: 'panel' | 'list' | 'prices' = 'panel';
+
+  /** Listas de precios: función configurable del negocio. */
+  get priceListsOn(): boolean { return this.bm.isOn('priceLists'); }
+
+  /** Pide las funciones del negocio una vez por sesión (la pestaña aparece cuando llegan). */
+  ngOnInit(): void { this.bm.modules$.pipe(take(1)).subscribe(); }
   showCreateModal = false;
   refreshTrigger = 0;
 

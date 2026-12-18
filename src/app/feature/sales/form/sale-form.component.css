@@ -565,6 +565,13 @@
 .promo-hint { display: block; margin-top: 2px; font-size: 0.72rem; color: #c2410c; font-weight: 600; }
 .promo-hint s, .promo-was { color: #9ca3af; font-weight: 400; font-size: 0.8em; margin-right: 2px; }
 .promo-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #fff1e6; color: #c2410c; font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
+.pl-hint { display: block; margin-top: 2px; font-size: 0.72rem; color: #1647b8; font-weight: 600; }
+.pl-hint s { color: #9ca3af; font-weight: 400; font-size: 0.8em; margin-right: 2px; }
+/* La nota del precio (promo o lista) va debajo del campo sin mover la fila */
+.price-field { position: relative; }
+.price-field .promo-hint, .price-field .pl-hint { position: absolute; top: 100%; left: -130px; right: -130px; text-align: right; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.price-field .promo-hint + .pl-hint { top: calc(100% + 1.1rem); }
+.pl-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #eef4ff; color: #1647b8; font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
 
 /* Cliente rápido: crear con solo el nombre */
 .quick-customer-option { border-top: 1px dashed #d1d5db; color: #1d4ed8; background: #f8fafc; }
