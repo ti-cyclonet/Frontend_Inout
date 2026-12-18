@@ -11,6 +11,7 @@ interface LicenseStatus {
   code?: string | null;
   message?: string | null;
   daysLeft?: number | null;
+  installationCode?: string | null;
   license?: {
     customerName: string;
     contractCode: string;
@@ -18,6 +19,7 @@ interface LicenseStatus {
     businessSector: string;
     validFrom: string;
     validUntil: string;
+    trial?: boolean;
   } | null;
 }
 
@@ -39,7 +41,7 @@ interface LicenseStatus {
 
       <ng-container *ngIf="!loading && status">
         <div class="lic-state" [class.ok]="status.valid" [class.bad]="!status.valid">
-          <strong>{{ status.valid ? 'Licencia vigente' : 'Sin licencia válida' }}</strong>
+          <strong>{{ status.valid ? (status.license?.trial ? 'Licencia de prueba vigente' : 'Licencia vigente') : 'Sin licencia válida' }}</strong>
           <span *ngIf="status.valid && status.daysLeft != null">· {{ status.daysLeft }} día(s) restantes</span>
           <p *ngIf="!status.valid">{{ status.message }}</p>
         </div>
@@ -50,6 +52,15 @@ interface LicenseStatus {
           <dt>Plan</dt><dd>{{ l.packageName }}</dd>
           <dt>Vigencia</dt><dd>{{ l.validFrom | date:'dd/MM/yyyy' }} – {{ l.validUntil | date:'dd/MM/yyyy' }}</dd>
         </dl>
+
+        <div class="lic-code" *ngIf="status.installationCode">
+          <span>Código de esta instalación</span>
+          <div>
+            <code>{{ status.installationCode }}</code>
+            <button type="button" class="lic-copy" (click)="copiar(status.installationCode)">{{ copiado ? 'Copiado' : 'Copiar' }}</button>
+          </div>
+          <small>CycloNet lo pide para emitir la licencia de este servidor (también la de prueba de 30 días).</small>
+        </div>
       </ng-container>
 
       <p class="lic-error" *ngIf="error">{{ error }}</p>
@@ -78,6 +89,12 @@ interface LicenseStatus {
     .lic-state p{margin:.4rem 0 0}
     dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;margin:0 0 1rem}
     dt{color:#666}dd{margin:0}
+    .lic-code{border:1px dashed #c5cae9;border-radius:10px;padding:.7rem 1rem;margin-bottom:1rem}
+    .lic-code span{display:block;color:#666;font-size:.85rem}
+    .lic-code div{display:flex;align-items:center;gap:.6rem;margin:.2rem 0}
+    .lic-code code{font-size:1.15rem;letter-spacing:.06em;color:#1a237e;font-weight:700}
+    .lic-code small{color:#777}
+    .lic-copy{border:1px solid #1a237e;background:#fff;color:#1a237e;border-radius:14px;padding:.1rem .7rem;cursor:pointer;font-size:.8rem}
     .lic-upload p{color:#555;font-size:.92rem}
     .lic-btn{display:inline-block;background:#ff7000;color:#fff;border-radius:24px;padding:.6rem 1.4rem;font-weight:600;cursor:pointer}
     .lic-error{color:#b00020}
@@ -122,6 +139,15 @@ export class OnpremLicenseComponent implements OnInit {
           this.error = e?.status === 403 ? 'Solo el administrador puede instalar la licencia.' : (Array.isArray(msg) ? msg.join(' ') : msg) || 'No se pudo instalar la licencia.';
         },
       });
+    });
+  }
+
+  copiado = false;
+
+  copiar(code: string) {
+    navigator.clipboard?.writeText(code).then(() => {
+      this.copiado = true;
+      setTimeout(() => (this.copiado = false), 2000);
     });
   }
 
