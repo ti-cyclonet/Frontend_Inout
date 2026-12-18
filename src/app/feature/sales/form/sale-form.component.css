@@ -669,3 +669,14 @@
 .lot-tag { font-size: 0.68rem; font-weight: 700; color: #0057B8; background: #e0ecff; border-radius: 999px; padding: 1px 8px; }
 .lot-select { font-size: 0.75rem; padding: 2px 6px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; max-width: 100%; color: #374151; }
 .lot-warn { color: #dc2626; font-size: 0.75rem; font-weight: 600; }
+
+/* Retenciones que practica el cliente */
+.wh-box { margin: 0.6rem 0; padding: 0.6rem 0.75rem; border-radius: 10px; background: #f5f8ff; box-shadow: inset 0 0 0 1px #dbe5fb; }
+.wh-box-head { display: flex; flex-direction: column; font-size: 0.85rem; font-weight: 600; color: #0b1530; }
+.wh-box-head small { font-weight: 400; color: #4b5878; font-size: 0.78rem; }
+.wh-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+.wh-chip { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.3rem 0.7rem; border: 1px solid #e6eaf2; border-radius: 999px; background: #fff; font-size: 0.8rem; cursor: pointer; }
+.wh-chip.on { border-color: #0066CC; background: rgba(0, 102, 204, 0.06); }
+.wh-chip input { margin: 0; }
+.wh-chip small { color: #4b5878; font-variant-numeric: tabular-nums; }
+.wh-box-note { display: block; margin-top: 0.4rem; font-size: 0.8rem; color: #1e3a8a; }

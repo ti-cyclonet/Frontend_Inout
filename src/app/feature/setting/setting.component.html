@@ -159,6 +159,21 @@
       </div>
     </section>
 
+    <!-- Retenciones -->
+    <section class="cfg-section" *ngIf="moduleOn('withholdings')" [class.is-open]="isOpen('retenciones')">
+      <h2 class="cfg-h">
+        <button type="button" class="cfg-toggle" (click)="toggleSection('retenciones')" [attr.aria-expanded]="isOpen('retenciones')" aria-controls="cfg-retenciones">
+          <svg class="cfg-ico" width="18" height="18" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#percent" /></svg>
+          <span class="cfg-title">Retenciones</span>
+          <small class="cfg-summary">{{ sectionSummary('retenciones') }}</small>
+          <svg class="cfg-chev" width="14" height="14" fill="currentColor" aria-hidden="true"><use xlink:href="./assets/icons/bootstrap-icons.svg#chevron-down" /></svg>
+        </button>
+      </h2>
+      <div class="cfg-body" id="cfg-retenciones" role="region" [attr.aria-label]="'Retenciones'" *ngIf="isOpen('retenciones')">
+      <app-withholdings-settings [isAdmin]="permissions.isAdmin"></app-withholdings-settings>
+      </div>
+    </section>
+
     <!-- Facturación electrónica -->
     <section class="cfg-section" [class.is-open]="isOpen('einvoicing')">
       <h2 class="cfg-h">

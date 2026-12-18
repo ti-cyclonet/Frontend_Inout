@@ -14,4 +14,8 @@ export interface Supplier {
   paymentTermDays?: number;
   city?: string | null;
   notes?: string | null;
+  /** No está obligado a facturar: sus compras llevan documento soporte. */
+  requiresSupportDoc?: boolean;
+  /** Retenciones que se le practican por defecto. */
+  withholdingConceptIds?: string[];
 }

@@ -22,6 +22,8 @@ const toSupplier = (s: any): Supplier => ({
   paymentTermDays: Number(s.intPaymentTermDays) || 0,
   city: s.strCity ?? null,
   notes: s.strNotes ?? null,
+  requiresSupportDoc: !!s.blnRequiresSupportDoc,
+  withholdingConceptIds: Array.isArray(s.jsnWithholdingConceptIds) ? s.jsnWithholdingConceptIds : [],
 });
 
 @Injectable({

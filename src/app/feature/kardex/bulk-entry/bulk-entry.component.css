@@ -67,6 +67,19 @@
 .invoice-total span { font-size: 0.72rem; color: #6b7280; }
 .invoice-total strong { font-size: 1.15rem; color: #0066CC; }
 .invoice-error { flex-basis: 100%; text-align: right; color: #dc2626; font-size: 0.78rem; }
+/* Retenciones y documento soporte */
+.invoice-wh { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding-top: 0.6rem; border-top: 1px dashed #e6eaf2; }
+.invoice-ds { flex-basis: 100%; margin: 0; padding: 0.5rem 0.75rem; border-radius: 10px; background: #fff8ec; color: #7a4a00; font-size: 0.82rem; }
+.wh-head { display: flex; flex-direction: column; font-weight: 600; font-size: 0.82rem; color: #0b1530; }
+.wh-head small { font-weight: 400; color: #4b5878; }
+.wh-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1; }
+.invoice-totals .wh-chip { flex-direction: row; width: auto; font-weight: 500; }
+.wh-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.7rem; border: 1px solid #e6eaf2; border-radius: 999px; background: #fff; font-size: 0.8rem; cursor: pointer; }
+.wh-chip.on { border-color: #0066CC; background: rgba(0, 102, 204, 0.06); }
+.wh-chip.off { opacity: 0.65; cursor: not-allowed; }
+.wh-chip input { margin: 0; }
+.wh-chip small { color: #4b5878; font-variant-numeric: tabular-nums; }
+.invoice-total.net { margin-left: auto; }
 .btn-new-supplier-field { align-self: flex-end; }
 
 .search-label {

@@ -2,6 +2,11 @@ import { Injectable } from '@angular/core';
 import { taxLabelFor } from './tax.service';
 import { TenantBrandingService, drawPdfLogo } from './tenant-branding.service';
 import { todayLocal } from '../utils/local-date';
+import { firstValueFrom } from 'rxjs';
+import { BillingProfile, BillingProfileService } from './billing-profile.service';
+import type { PurchaseInvoice } from './payables.service';
+import type { AppliedWithholding, WithholdingCertificate } from './withholdings.service';
+import type { Supplier } from '../models/supplier.model';
 
 /**
  * Servicio unificado de generación de documentos PDF para InOut.
@@ -15,6 +20,8 @@ import { todayLocal } from '../utils/local-date';
  * - Reporte de inventario valorizado
  * - Cotización
  * - Nota de ajuste de inventario
+ * - Documento soporte (compra a quien no factura)
+ * - Certificado de retenciones
  */
 @Injectable({
   providedIn: 'root'
@@ -26,7 +33,7 @@ export class DocumentsService {
   private businessAddress = '';
   private businessPhone = '';
 
-  constructor(private branding: TenantBrandingService) {
+  constructor(private branding: TenantBrandingService, private billing: BillingProfileService) {
     // Cargar datos del negocio desde sessionStorage si están disponibles
     if (typeof window !== 'undefined') {
       this.businessName = sessionStorage.getItem('user_displayName') || sessionStorage.getItem('user_name') || 'Mi Negocio';
@@ -59,7 +66,7 @@ export class DocumentsService {
     doc.text(`Proveedor: ${data.supplier}`, 15, y);
     doc.text(`Fecha: ${this.formatDate(data.date)}`, pageWidth - 15, y, { align: 'right' });
     y += 6;
-    doc.text(`Documento soporte: ${data.document}`, 15, y);
+    doc.text(`Factura del proveedor: ${data.document}`, 15, y);
 
     // Table
     const tableData = data.items.map((item, i) => [
@@ -665,11 +672,179 @@ export class DocumentsService {
     doc.save(`Estado_de_cuenta_${safe}_${today}.pdf`);
   }
 
+  // ═══════════════════════════════════════════════════════
+  // DOCUMENTO SOPORTE (compra a quien no está obligado a facturar)
+  // ═══════════════════════════════════════════════════════
+  async generateSupportDocument(data: {
+    invoice: PurchaseInvoice;
+    supplier: Pick<Supplier, 'name' | 'documentType' | 'documentNumber' | 'address' | 'city' | 'contactPhone'>;
+    lines: { name: string; code: string; quantity: number; unitPrice: number; total: number }[];
+  }): Promise<void> {
+    const { default: jsPDF } = await import('jspdf');
+    const { default: autoTable } = await import('jspdf-autotable');
+    const inv = data.invoice;
+    const doc = new jsPDF();
+    const code = inv.supportDocCode || inv.supplierInvoiceNumber;
+    await this.drawHeader(doc, 'DOCUMENTO SOPORTE', code);
+
+    const agent = await this.agent();
+    const y = this.drawParties(doc, 'Adquiriente', agent, 'Vendedor no obligado a facturar', {
+      name: data.supplier.name, id: this.docId(data.supplier.documentType, data.supplier.documentNumber),
+      place: [data.supplier.address, data.supplier.city].filter(Boolean).join(' · '), extra: data.supplier.contactPhone || '',
+    }, [
+      `Fecha: ${this.formatDate(inv.date)}`,
+      inv.supplierInvoiceNumber && inv.supplierInvoiceNumber !== code ? `Cuenta de cobro: ${inv.supplierInvoiceNumber}` : '',
+      `Compra interna: ${inv.code}`,
+    ]);
+
+    autoTable(doc, {
+      startY: y,
+      head: [['#', 'Código', 'Descripción', 'Cantidad', 'V. Unitario', 'Total']],
+      body: data.lines.map((l, i) => [String(i + 1), l.code || '-', l.name, this.formatNumber(l.quantity), this.formatCurrency(l.unitPrice), this.formatCurrency(l.total)]),
+      ...this.getTableStyles(),
+      columnStyles: { 0: { halign: 'center', cellWidth: 12 }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
+    });
+
+    const withheld = Number(inv.withheldTotal) || 0;
+    this.drawTotals(doc, [
+      { label: 'Subtotal:', value: this.formatCurrency(inv.subtotal) },
+      ...(inv.discount ? [{ label: 'Descuento:', value: '− ' + this.formatCurrency(inv.discount) }] : []),
+      ...(inv.tax ? [{ label: 'IVA:', value: this.formatCurrency(inv.tax) }] : []),
+      ...(inv.charges ? [{ label: 'Otros cargos:', value: this.formatCurrency(inv.charges) }] : []),
+      { label: 'Total:', value: this.formatCurrency(inv.total) },
+      ...(withheld ? [{ label: 'Retenciones:', value: '− ' + this.formatCurrency(withheld) }] : []),
+      { label: 'Neto a pagar:', value: this.formatCurrency(inv.netTotal ?? inv.total - withheld), bold: true },
+    ]);
+    this.drawWithholdingDetail(doc, inv.withholdings || []);
+
+    const pageHeight = doc.internal.pageSize.getHeight();
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(107, 114, 128);
+    doc.text(doc.splitTextToSize('Documento soporte en adquisiciones efectuadas a sujetos no obligados a expedir factura o documento equivalente '
+      + '(art. 1.6.1.4.12 del Decreto 1625 de 2016). Generado por el adquiriente; su transmisión electrónica a la DIAN se hace por aparte.', 180), 15, pageHeight - 26);
+    this.drawFooter(doc);
+    doc.save(`Documento_soporte_${code}.pdf`);
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // CERTIFICADO DE RETENCIONES
+  // ═══════════════════════════════════════════════════════
+  async generateWithholdingCertificate(cert: WithholdingCertificate): Promise<void> {
+    const { default: jsPDF } = await import('jspdf');
+    const { default: autoTable } = await import('jspdf-autotable');
+    const doc = new jsPDF();
+    await this.drawHeader(doc, 'CERTIFICADO DE RETENCIONES', `${this.formatDate(cert.from)} a ${this.formatDate(cert.to)}`, 'Período: ');
+
+    const agent = await this.agent();
+    const s = cert.supplier;
+    let y = this.drawParties(doc, 'Agente retenedor', agent, 'Retenido', {
+      name: s.name, id: this.docId(s.documentType, s.documentNumber), place: [s.address, s.city].filter(Boolean).join(' · '), extra: '',
+    }, [`Año gravable ${cert.to.slice(0, 4)}`, `Expedido: ${this.formatDate(todayLocal())}`]);
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Concepto', 'Código', 'Tarifa', 'Base', 'Retenido']],
+      body: cert.byConcept.map((c) => [`${c.typeLabel} · ${c.name}`, c.dianCode || '-', `${this.formatRate(c.rate)} %`, this.formatCurrency(c.base), this.formatCurrency(c.amount)]),
+      ...this.getTableStyles(),
+      columnStyles: { 0: { halign: 'left' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right', fontStyle: 'bold' } },
+    });
+    this.drawTotals(doc, [{ label: 'Total retenido:', value: this.formatCurrency(cert.total), bold: true }]);
+
+    y = (doc as any).lastAutoTable.finalY + 38;
+    if (cert.documents.length) {
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(31, 41, 55);
+      doc.text('Documentos del período', 15, y - 4);
+      autoTable(doc, {
+        startY: y,
+        head: [['Fecha', 'Compra', 'Factura / documento', 'Retenido']],
+        body: cert.documents.map((d) => [this.formatDate(d.date), d.code, d.supplierInvoiceNumber, this.formatCurrency(d.withheld)]),
+        ...this.getTableStyles(),
+        columnStyles: { 3: { halign: 'right' } },
+        styles: { fontSize: 8 },
+      });
+    }
+
+    const pageHeight = doc.internal.pageSize.getHeight();
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(107, 114, 128);
+    doc.text(doc.splitTextToSize('Valores retenidos, declarados y consignados por el agente retenedor. '
+      + 'Certificado expedido sin firma autógrafa (art. 10 del Decreto 836 de 1991).', 180), 15, pageHeight - 24);
+    this.drawFooter(doc);
+    const safe = (s.name || 'proveedor').replace(/[^A-Za-z0-9_-]+/g, '_');
+    doc.save(`Certificado_retenciones_${safe}_${cert.from}_${cert.to}.pdf`);
+  }
+
+  /** Datos del negocio (los de «Datos de facturación»); null si no están o no se pueden leer. */
+  private async agent(): Promise<BillingProfile | null> {
+    try { const p = await firstValueFrom(this.billing.get()); return p?.documentNumber ? p : null; } catch { return null; }
+  }
+
+  private docId(type: string | null | undefined, num: string | null | undefined, dv?: number | null): string {
+    if (!num) return 'Sin documento registrado';
+    return `${type || 'Doc.'} ${num}${dv !== null && dv !== undefined ? '-' + dv : ''}`;
+  }
+
+  /** Dos recuadros (negocio y la otra parte) y una línea de datos; devuelve dónde sigue la página. */
+  private drawParties(
+    doc: any, leftTitle: string, agent: BillingProfile | null, rightTitle: string,
+    other: { name: string; id: string; place: string; extra: string }, info: string[],
+  ): number {
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const w = (pageWidth - 36) / 2;
+    const name = agent ? (agent.businessName || `${agent.firstNames} ${agent.lastNames}`.trim()) : this.businessName;
+    const left = {
+      name,
+      id: agent ? this.docId(agent.documentType, agent.documentNumber, agent.documentType === 'NIT' ? agent.checkDigit : null) : 'Completa «Datos de facturación» en Configuración',
+      place: agent ? [agent.address, agent.city].filter(Boolean).join(' · ') : '',
+      extra: agent?.phone || '',
+    };
+    const box = (x: number, title: string, p: typeof left) => {
+      doc.setDrawColor(229, 231, 235);
+      doc.setFillColor(248, 249, 250);
+      doc.roundedRect(x, 48, w, 30, 3, 3, 'FD');
+      doc.setFontSize(7.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(0, 102, 204);
+      doc.text(title.toUpperCase(), x + 4, 54);
+      doc.setFontSize(9.5); doc.setTextColor(31, 41, 55);
+      doc.text(doc.splitTextToSize(p.name || '-', w - 8)[0], x + 4, 60);
+      doc.setFontSize(8.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(75, 85, 99);
+      doc.text(p.id, x + 4, 66);
+      if (p.place) doc.text(doc.splitTextToSize(p.place, w - 8)[0], x + 4, 71);
+      if (p.extra) doc.text(p.extra, x + 4, 76);
+    };
+    box(15, leftTitle, left);
+    box(21 + w, rightTitle, other);
+    doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(55, 65, 81);
+    doc.text(info.filter(Boolean).join('   ·   '), 15, 86);
+    return 92;
+  }
+
+  /** Detalle de las retenciones bajo los totales del documento. */
+  private drawWithholdingDetail(doc: any, rows: AppliedWithholding[]): void {
+    if (!rows.length) return;
+    let y = (doc as any).lastAutoTable.finalY + 10;
+    doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(31, 41, 55);
+    doc.text('Retenciones practicadas', 15, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(75, 85, 99);
+    for (const w of rows) {
+      y += 6;
+      doc.text(`${w.name}${w.dianCode ? ' (' + w.dianCode + ')' : ''}: ${this.formatRate(w.rate)} % de ${this.formatCurrency(w.base)} = ${this.formatCurrency(w.amount)}`, 15, y + 4);
+    }
+  }
+
+  /** Tarifas con hasta 4 decimales (ICA: 0,414 %). */
+  private formatRate(value: number): string {
+    return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 4 }).format(value || 0);
+  }
+
   private formatNumber(value: number): string {
     return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(value || 0);
   }
 
-  private async drawHeader(doc: any, title: string, code: string): Promise<void> {
+  private async drawHeader(doc: any, title: string, code: string, prefix = 'N° '): Promise<void> {
     const pageWidth = doc.internal.pageSize.getWidth();
 
     doc.setFillColor(0, 102, 204);
@@ -686,7 +861,7 @@ export class DocumentsService {
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(`N° ${code}`, 15, 28);
+    doc.text(`${prefix}${code}`, 15, 28);
 
     doc.setFontSize(9);
     doc.setTextColor(255, 255, 255);

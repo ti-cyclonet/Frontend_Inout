@@ -17,10 +17,11 @@ import { BusinessModule, BusinessModules, BusinessModulesService, ModuleKey } fr
 
 import { PaymentMethodsSettingsComponent } from './payment-methods-settings.component';
 import { LoyaltySettingsComponent } from './loyalty-settings.component';
+import { WithholdingsSettingsComponent } from './withholdings-settings.component';
 @Component({
   selector: 'app-setting',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, RouterLink, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent, LoyaltySettingsComponent],
+  imports: [InfoTipComponent, CommonModule, RouterLink, FormsModule, ReactiveFormsModule, ProductionPlanPanelComponent, EinvoicingSettingsComponent, BillingProfileSettingsComponent, SupplierLinkSettingsComponent, PaymentMethodsSettingsComponent, LoyaltySettingsComponent, WithholdingsSettingsComponent],
   templateUrl: './setting.component.html',
   styleUrls: ['./setting.component.css']
 })
@@ -121,6 +122,7 @@ export class SettingComponent implements OnInit {
       case 'einvoicing': return 'Factura electrónica DIAN';
       case 'mediospago': return 'Datáfonos, cuentas y billeteras con su comisión';
       case 'puntos': return 'Cuánto ganan tus clientes y cuánto vale cada punto';
+      case 'retenciones': return 'Fuente, ReteIVA y ReteICA · base en UVT del período';
       case 'preferencias': return 'Domicilios con Shotra';
       case 'periodos': return this.periodoActivo ? `Activo: ${this.periodName(this.periodoActivo)}` : 'Sin período activo';
       case 'parametros': return this.periodName(this.periodoVistaParametros || this.periodoActivo);
