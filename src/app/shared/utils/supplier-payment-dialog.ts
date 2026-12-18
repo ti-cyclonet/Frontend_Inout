@@ -22,6 +22,7 @@ export async function paySupplierInvoice(
   const pick = options.find((o) => o.kind === 'TRANSFERENCIA') || options[0];
 
   const res = await Swal.fire({
+    customClass: { popup: 'io-swal' },
     title: `Abonar a ${esc(invoice.supplierName || 'proveedor')}`,
     html: `
       <div style="text-align:left;font-size:14px">
@@ -43,7 +44,6 @@ export async function paySupplierInvoice(
     showCancelButton: true,
     confirmButtonText: 'Registrar abono',
     cancelButtonText: 'Cancelar',
-    confirmButtonColor: '#0066CC',
     focusConfirm: false,
     showLoaderOnConfirm: true,
     allowOutsideClick: () => !Swal.isLoading(),
@@ -85,6 +85,7 @@ export async function paySupplierInvoice(
   if (!res.isConfirmed || !res.value) return null;
   const done = res.value as { payment: SupplierPayment; invoice: PurchaseInvoice };
   await Swal.fire({
+    customClass: { popup: 'io-swal' },
     icon: 'success',
     title: `Abono ${done.payment.code}`,
     html: (done.invoice.status === 'PAGADA'

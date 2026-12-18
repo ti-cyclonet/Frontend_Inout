@@ -39,9 +39,13 @@ interface OrderItem {
   quantity: number;
   unitPrice: number;
   total: number;
-  /** Precio normal, si se aplicó una promoción. */
+  /** Precio normal, si se aplicó una promoción o la lista del cliente. */
   listPrice?: number;
   promotionName?: string;
+  /** Lista de precios o descuento del cliente con que se cotizó (ej. «Mayoristas · desde 12»). */
+  priceListLabel?: string;
+  /** Precio que sugirió InOut; si el usuario escribió otro, no se vuelve a cotizar. */
+  suggestedPrice?: number;
   /** Lote elegido a mano (material de reventa); null = el que vence primero. */
   lotId?: string | null;
 }
@@ -431,7 +435,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     quantity: 1,
     unitPrice: 0,
     listPrice: 0,
-    promotionName: ''
+    promotionName: '',
+    priceListLabel: '',
+    suggestedPrice: 0
   };
 
   customers: Customer[] = [];
@@ -644,6 +650,8 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       this.points = null;
       this.redeemOn = false;
       this.redeemPoints = null;
+      // Sin cliente: vuelven los precios normales (salvo los escritos a mano)
+      this.requoteForCustomer();
     }
     const query = this.customerSearchTerm.toLowerCase();
     if (query) {
@@ -675,6 +683,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     this.showCustomerDropdown = false;
     this.loadCreditInfo();
     this.loadPoints();
+    this.requoteForCustomer();
   }
 
   /** Crédito del cliente seleccionado: cupo, disponible, plazo y si puede comprar a crédito. */
@@ -757,26 +766,82 @@ export class SaleFormComponent implements OnInit, OnDestroy {
    */
   private applyPromotionPrice(product: Product): void {
     this.currentItem.listPrice = product.price || 0;
+    this.currentItem.suggestedPrice = product.price || 0;
     this.currentItem.promotionName = '';
+    this.currentItem.priceListLabel = '';
+    this.quoteCurrent(product);
+  }
+
+  /**
+   * Precio sugerido del ítem que se está agregando: mejor promoción vigente o,
+   * con cliente, el de su lista de precios para la cantidad escrita. Si el
+   * usuario ya escribió otro precio, se respeta.
+   */
+  private quoteCurrent(product: Product | undefined = this.products.find((p) => p.id === this.currentItem.productId)): void {
+    if (!product) return;
     const requestedId = product.id;
-    this.promotionsService.quote([{ productId: product.id, itemType: product.itemType, quantity: 1 }]).subscribe({
+    const quantity = Number(this.currentItem.quantity) > 0 ? Number(this.currentItem.quantity) : 1;
+    this.promotionsService.quote([{ productId: product.id, itemType: product.itemType, quantity }], this.orderData.customerId).subscribe({
       next: (q) => {
         const line = q.items?.[0];
         // Solo si sigue seleccionado el mismo ítem
         if (!line || this.currentItem.productId !== requestedId) return;
+        const untouched = Math.abs(Number(this.currentItem.unitPrice) - Number(this.currentItem.suggestedPrice)) < 0.5;
         this.currentItem.listPrice = line.listPrice;
-        if (line.promotion) {
-          this.currentItem.unitPrice = line.unitPrice;
-          this.currentItem.promotionName = line.promotion.name;
-        }
+        this.currentItem.suggestedPrice = line.unitPrice;
+        this.currentItem.promotionName = line.promotion?.name || '';
+        this.currentItem.priceListLabel = line.priceList?.label || '';
+        if (untouched) this.currentItem.unitPrice = line.unitPrice;
       },
-      error: () => { /* sin promociones: queda el precio normal */ },
+      error: () => { /* sin cotización: queda el precio normal */ },
+    });
+  }
+
+  private quoteTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** La escala de la lista depende de la cantidad: se recotiza al escribirla. */
+  onQuantityChange(): void {
+    if (!this.currentItem.productId || !this.orderData.customerId) return;
+    if (this.quoteTimer) clearTimeout(this.quoteTimer);
+    this.quoteTimer = setTimeout(() => this.quoteCurrent(), 350);
+  }
+
+  /**
+   * Al elegir o quitar el cliente, las líneas con el precio que sugirió InOut
+   * se recotizan con su lista; las que tienen un precio escrito a mano no.
+   */
+  private requoteForCustomer(lines: OrderItem[] = this.orderData.items): void {
+    if (this.currentItem.productId) this.quoteCurrent();
+    const auto = lines.filter((l) => l.suggestedPrice === undefined || Math.abs(l.unitPrice - l.suggestedPrice) < 0.5);
+    if (!auto.length) return;
+    const customerId = this.orderData.customerId;
+    this.promotionsService.quote(auto.map((l) => ({ productId: l.productId, itemType: l.itemType, quantity: Number(l.quantity) || 1 })), customerId).subscribe({
+      next: (q) => {
+        if (this.orderData.customerId !== customerId) return;
+        auto.forEach((l, i) => {
+          const r = q.items?.[i];
+          if (!r || !this.orderData.items.includes(l)) return;
+          l.unitPrice = r.unitPrice;
+          l.suggestedPrice = r.unitPrice;
+          l.total = Number(l.quantity) * r.unitPrice;
+          l.listPrice = r.listPrice;
+          l.promotionName = r.promotion?.name || undefined;
+          l.priceListLabel = r.priceList?.label || undefined;
+        });
+        this.updateTotals();
+      },
+      error: () => undefined,
     });
   }
 
   /** La promoción solo vale si se cobra su precio. */
   private promotionStillApplies(): boolean {
     return !!this.currentItem.promotionName && this.currentItem.unitPrice < this.currentItem.listPrice;
+  }
+
+  /** El precio de la lista del cliente solo vale si se cobra ese precio. */
+  private priceListStillApplies(): boolean {
+    return !!this.currentItem.priceListLabel && Math.abs(this.currentItem.unitPrice - this.currentItem.suggestedPrice) < 0.5;
   }
 
   itemTypeLabel(product: Product): string {
@@ -827,7 +892,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       quantity: this.currentItem.quantity,
       unitPrice: this.currentItem.unitPrice,
       total: this.currentItem.quantity * this.currentItem.unitPrice,
-      ...(this.promotionStillApplies() ? { listPrice: this.currentItem.listPrice, promotionName: this.currentItem.promotionName } : {})
+      suggestedPrice: this.currentItem.suggestedPrice,
+      ...(this.promotionStillApplies() ? { listPrice: this.currentItem.listPrice, promotionName: this.currentItem.promotionName } : {}),
+      ...(this.priceListStillApplies() ? { listPrice: this.currentItem.listPrice, priceListLabel: this.currentItem.priceListLabel } : {})
     };
     
     this.orderData.items.push(item);
@@ -932,9 +999,11 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       line.total = line.quantity * line.unitPrice;
       this.updateTotals();
       this.scanFeedback(true, `${product.name} × ${line.quantity}`);
+      // Con más unidades puede alcanzar otra escala de la lista del cliente
+      if (this.orderData.customerId) this.requoteForCustomer([line]);
       return;
     }
-    const push = (unitPrice: number, listPrice?: number, promotionName?: string) => {
+    const push = (unitPrice: number, listPrice?: number, promotionName?: string, priceListLabel?: string) => {
       // Si mientras tanto llegó otra lectura del mismo ítem, se suma a esa línea
       const again = this.orderData.items.find((i) => i.productId === product.id);
       if (again) {
@@ -950,17 +1019,19 @@ export class SaleFormComponent implements OnInit, OnDestroy {
           quantity: 1,
           unitPrice,
           total: unitPrice,
+          suggestedPrice: unitPrice,
           ...(promotionName && listPrice && unitPrice < listPrice ? { listPrice, promotionName } : {}),
+          ...(priceListLabel ? { listPrice, priceListLabel } : {}),
         });
       }
       this.updateTotals();
       this.scanFeedback(true, product.name);
     };
-    this.promotionsService.quote([{ productId: product.id, itemType: product.itemType, quantity: 1 }]).subscribe({
+    this.promotionsService.quote([{ productId: product.id, itemType: product.itemType, quantity: 1 }], this.orderData.customerId).subscribe({
       next: (q) => {
         const p = q.items?.[0];
-        if (p?.promotion) push(p.unitPrice, p.listPrice, p.promotion.name);
-        else push(product.price || 0);
+        if (p?.promotion || p?.priceList) push(p.unitPrice, p.listPrice, p.promotion?.name, p.priceList?.label);
+        else push(p?.unitPrice ?? product.price ?? 0);
       },
       error: () => push(product.price || 0),
     });
@@ -1027,7 +1098,9 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       quantity: 1,
       unitPrice: 0,
       listPrice: 0,
-      promotionName: ''
+      promotionName: '',
+      priceListLabel: '',
+      suggestedPrice: 0
     };
     // El buscador muestra el nombre del producto elegido: se limpia para el siguiente
     this.productSearchTerm = '';

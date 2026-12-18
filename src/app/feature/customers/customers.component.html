@@ -3,11 +3,17 @@
   <div class="module-tabs" *ngIf="!embedded">
     <button class="tab" [class.active]="activeTab === 'panel'" (click)="activeTab = 'panel'" type="button">Panel</button>
     <button class="tab" [class.active]="activeTab === 'list'" (click)="activeTab = 'list'" type="button">Clientes</button>
+    <button class="tab" *ngIf="priceListsOn" [class.active]="activeTab === 'prices'" (click)="activeTab = 'prices'" type="button">Listas de precios</button>
   </div>
 
   <!-- Panel Tab (solo si no está embebido) -->
   <div *ngIf="activeTab === 'panel' && !embedded">
     <app-customers-dashboard></app-customers-dashboard>
+  </div>
+
+  <!-- Listas de precios (función configurable) -->
+  <div *ngIf="activeTab === 'prices' && priceListsOn && !embedded">
+    <app-price-lists></app-price-lists>
   </div>
 
   <!-- List Tab (siempre visible si embebido) -->

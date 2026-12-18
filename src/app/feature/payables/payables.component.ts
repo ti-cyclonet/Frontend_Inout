@@ -24,7 +24,7 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
   standalone: true,
   imports: [CommonModule, FormsModule, ...PANEL_KIT],
   template: `
-  <div class="pp">
+  <div class="io-form io-view">
     <div class="pk" *ngIf="summary">
       <div class="pk-grid">
         <app-pk-kpi icon="receipt" tone="blue" label="Por pagar" [value]="money(summary.total)">
@@ -42,26 +42,28 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
       </div>
     </div>
 
-    <div class="pp-bar">
-      <div class="pp-views" role="tablist" aria-label="Facturas de compra">
+    <div class="io-toolbar">
+      <div class="io-seg" role="tablist" aria-label="Facturas de compra">
         <button type="button" role="tab" *ngFor="let f of filters" [class.active]="filter === f.key" [attr.aria-selected]="filter === f.key" (click)="setFilter(f.key)">{{ f.label }}</button>
       </div>
-      <select class="form-select form-select-sm pp-supplier" (change)="setSupplier($any($event.target).value)" aria-label="Proveedor">
+      <select class="form-select pp-supplier" (change)="setSupplier($any($event.target).value)" aria-label="Proveedor">
         <option value="" [selected]="!supplierId">Todos los proveedores</option>
         <option *ngFor="let s of supplierOptions" [value]="s.id" [selected]="s.id === supplierId">{{ s.name }}</option>
       </select>
+      <span class="io-spacer"></span>
       <button type="button" class="btn btn-outline-secondary btn-sm" (click)="refresh()">Actualizar</button>
     </div>
 
-    <div class="pp-state" *ngIf="loading">Cargando facturas…</div>
-    <div class="pp-state text-danger" *ngIf="error">{{ error }}</div>
-    <div class="pp-state" *ngIf="!loading && !error && !invoices.length">
-      {{ filter === 'open' ? 'No le debes nada a tus proveedores. 🎉' : 'No hay facturas en esta vista.' }}
+    <div class="io-empty" *ngIf="loading">Cargando facturas…</div>
+    <div class="io-note danger" *ngIf="error">{{ error }}</div>
+    <div class="io-empty" *ngIf="!loading && !error && !invoices.length">
+      <span class="io-empty-icon" aria-hidden="true">{{ filter === 'open' ? '✓' : '🧾' }}</span>
+      <strong>{{ filter === 'open' ? 'No le debes nada a tus proveedores' : 'No hay facturas en esta vista' }}</strong>
       <small *ngIf="filter === 'open'">Las compras se registran en «Registro de Compras» con la factura del proveedor.</small>
     </div>
 
-    <div class="pp-table-wrap" *ngIf="!loading && invoices.length">
-      <table class="pp-table">
+    <div class="io-table-wrap" *ngIf="!loading && invoices.length">
+      <table class="io-table pp-table">
         <thead>
           <tr>
             <th>Compra</th><th>Proveedor</th><th>Factura</th><th>Fecha</th><th>Vence</th>
@@ -69,22 +71,21 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let i of invoices" [class.voided]="i.status === 'ANULADA'">
-            <td class="code">{{ i.code }}</td>
-            <td>{{ i.supplierName || '—' }}</td>
+          <tr *ngFor="let i of invoices" [class.muted]="i.status === 'ANULADA'">
+            <td><span class="io-code">{{ i.code }}</span></td>
+            <td><strong>{{ i.supplierName || '—' }}</strong></td>
             <td>{{ i.supplierInvoiceNumber }}</td>
             <td>{{ i.date | date:'dd/MM/yyyy' }}</td>
-            <td>
-              <span>{{ i.dueDate | date:'dd/MM/yyyy' }}</span>
-              <span class="chip" [ngClass]="chipClass(i)">{{ chipText(i) }}</span>
-            </td>
+            <td>{{ i.dueDate | date:'dd/MM/yyyy' }}<span class="io-sub"><span class="io-tag" [ngClass]="chipClass(i)">{{ chipText(i) }}</span></span></td>
             <td class="num">{{ money(i.total) }}</td>
             <td class="num">{{ money(i.paid) }}</td>
-            <td class="num fw-bold">{{ i.status === 'ANULADA' ? '—' : money(i.balance) }}</td>
-            <td class="actions">
-              <button type="button" class="btn btn-success btn-sm" *ngIf="canOperate && i.balance > 0" (click)="pay(i)">Abonar</button>
-              <button type="button" class="btn btn-outline-primary btn-sm" (click)="view(i)">Ver</button>
-              <button type="button" class="btn btn-outline-danger btn-sm" *ngIf="isAdmin && i.status !== 'ANULADA' && i.paid === 0" (click)="voidInvoice(i)" title="Anula la compra y devuelve el inventario">Anular</button>
+            <td class="num"><b>{{ i.status === 'ANULADA' ? '—' : money(i.balance) }}</b></td>
+            <td>
+              <div class="io-actions">
+                <button type="button" class="btn btn-success btn-sm" *ngIf="canOperate && i.balance > 0" (click)="pay(i)">Abonar</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" (click)="view(i)">Ver</button>
+                <button type="button" class="btn btn-outline-danger btn-sm" *ngIf="isAdmin && i.status !== 'ANULADA' && i.paid === 0" (click)="voidInvoice(i)" title="Anula la compra y devuelve el inventario">Anular</button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -93,33 +94,9 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
   </div>
   `,
   styles: [`
-    .pp { padding: 1rem 1.25rem 2rem; }
-    .pp-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.25rem 0 0.75rem; }
-    .pp-views { display: flex; gap: 0.25rem; background: #f3f4f6; border-radius: 8px; padding: 3px; }
-    .pp-views button { border: 0; background: transparent; padding: 0.3rem 0.8rem; border-radius: 6px; font-size: 0.82rem; color: #4b5563; }
-    .pp-views button.active { background: #fff; color: #0057B8; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-    .pp-supplier { width: auto; min-width: 200px; }
-    .pp-bar .btn { margin-left: auto; }
-    .pp-state { padding: 2rem 1rem; text-align: center; color: #6b7280; display: flex; flex-direction: column; gap: 0.25rem; }
-    .pp-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
-    .pp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 860px; }
-    .pp-table th { background: #f9fafb; color: #6b7280; font-weight: 600; text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
-    .pp-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .pp-table .num { text-align: right; white-space: nowrap; }
-    .pp-table .code { font-family: ui-monospace, monospace; color: #0057B8; white-space: nowrap; }
-    .pp-table tr.voided td { color: #9ca3af; text-decoration: line-through; }
-    .pp-table tr.voided td.actions, .pp-table tr.voided td .chip { text-decoration: none; }
-    .actions { display: flex; gap: 0.3rem; justify-content: flex-end; white-space: nowrap; }
-    .chip { display: inline-block; margin-left: 0.35rem; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
-    .chip.over { background: #fee2e2; color: #b91c1c; }
-    .chip.soon { background: #ffedd5; color: #c2410c; }
-    .chip.ok { background: #dcfce7; color: #15803d; }
-    .chip.paid { background: #dbeafe; color: #1d4ed8; }
-    .chip.void { background: #f3f4f6; color: #6b7280; }
-    @media (max-width: 650px) {
-      .pp { padding: 0.75rem 0.5rem 2rem; }
-      .pp-supplier { flex: 1; min-width: 0; }
-    }
+    .pp-table { min-width: 900px; }
+    .pp-supplier { width: auto; min-width: 220px; }
+    @media (max-width: 650px) { .pp-supplier { flex: 1; min-width: 0; } }
   `],
 })
 export class PayablesComponent implements OnInit {
@@ -213,6 +190,7 @@ export class PayablesComponent implements OnInit {
       : '<tr><td colspan="4" style="color:#9ca3af">Sin abonos</td></tr>';
     const row = (label: string, v: number, strong = false) => v || strong ? `<tr><td>${label}</td><td class="n">${strong ? `<strong>${this.money(v)}</strong>` : this.money(v)}</td></tr>` : '';
     Swal.fire({
+      customClass: { popup: 'io-swal' },
       title: `${esc(d.code)} · ${esc(d.supplierName)}`,
       width: 720,
       html: `
@@ -228,12 +206,12 @@ export class PayablesComponent implements OnInit {
           ${d.notes ? `<p style="color:#6b7280">Nota: ${esc(d.notes)}</p>` : ''}
         </div>`,
       confirmButtonText: 'Cerrar',
-      confirmButtonColor: '#0066CC',
     });
   }
 
   async voidInvoice(i: PurchaseInvoice): Promise<void> {
     const res = await Swal.fire({
+      customClass: { popup: 'io-swal io-swal-danger' },
       icon: 'warning',
       title: `Anular ${esc(i.code)}`,
       html: `Se anula la compra de <strong>${esc(i.supplierName)}</strong> (factura ${esc(i.supplierInvoiceNumber)}): sale del inventario lo que entró y el costo promedio vuelve a como estaba. Queda la salida en el Kardex.`,
@@ -244,7 +222,6 @@ export class PayablesComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Anular compra',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#dc2626',
       showLoaderOnConfirm: true,
       allowOutsideClick: () => !Swal.isLoading(),
       preConfirm: async (reason: string) => {
@@ -258,14 +235,14 @@ export class PayablesComponent implements OnInit {
       },
     });
     if (!res.isConfirmed) return;
-    Swal.fire({ icon: 'success', title: 'Compra anulada', text: 'El inventario y el costo volvieron a como estaban.', timer: 2400, showConfirmButton: false });
+    Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'success', title: 'Compra anulada', text: 'El inventario y el costo volvieron a como estaban.', timer: 2400, showConfirmButton: false });
     this.refresh();
   }
 
   chipClass(i: PurchaseInvoice): string {
-    if (i.status === 'ANULADA') return 'void';
-    if (i.status === 'PAGADA') return 'paid';
-    return i.aging === 'VENCIDA' ? 'over' : i.aging === 'VENCE_PRONTO' ? 'soon' : 'ok';
+    if (i.status === 'ANULADA') return '';
+    if (i.status === 'PAGADA') return 'info';
+    return i.aging === 'VENCIDA' ? 'danger' : i.aging === 'VENCE_PRONTO' ? 'warn' : 'ok';
   }
 
   chipText(i: PurchaseInvoice): string {
