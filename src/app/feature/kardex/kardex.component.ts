@@ -1,3 +1,4 @@
+import { BusinessModulesService } from '../../shared/services/business-modules.service';
 import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { FitRows } from '../../shared/utils/fit-rows';
 import { CommonModule } from '@angular/common';
@@ -1137,9 +1138,17 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
     });
   }
 
+  private readonly bm = inject(BusinessModulesService);
+
   newOutput(): void {
     if (!this.selectedMaterial) {
       Swal.fire('Advertencia', 'Por favor seleccione un material primero', 'warning');
+      return;
+    }
+
+    // Con documentos de inventario, la salida lleva consecutivo, motivo y lote
+    if (this.bm.isOn('stockDocs')) {
+      this.router.navigate(['/materials'], { queryParams: { tab: 'movimientos', type: 'OUT', itemType: this.selectedMaterial.entityType, item: this.selectedMaterial.id } });
       return;
     }
 

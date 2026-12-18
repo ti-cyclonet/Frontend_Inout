@@ -429,6 +429,68 @@ export class DocumentsService {
     doc.save(`Ajuste_${data.adjustmentCode}.pdf`);
   }
 
+  /** Comprobante de una entrada o salida de inventario (ENT-00001 / SAL-00001). */
+  async generateInventoryDocument(d: {
+    code: string; type: 'IN' | 'OUT'; date: string; reasonName: string; createdBy?: string | null; notes?: string | null;
+    status: string; voidReason?: string | null; voidedAt?: string | null; total: number;
+    lines: { code: string | null; name: string; unit: string | null; quantity: number; unitCost: number; total: number; lots?: { code: string | null; expiration: string | null; quantity: number }[] }[];
+  }): Promise<void> {
+    const { default: jsPDF } = await import('jspdf');
+    const { default: autoTable } = await import('jspdf-autotable');
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    await this.drawHeader(doc, d.type === 'IN' ? 'ENTRADA DE INVENTARIO' : 'SALIDA DE INVENTARIO', d.code);
+
+    let y = 55;
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(55, 65, 81);
+    doc.text(`Motivo: ${d.reasonName}`, 15, y);
+    doc.text(`Fecha: ${this.formatDate(d.date)}`, pageWidth - 15, y, { align: 'right' });
+    y += 6;
+    if (d.createdBy) doc.text(`Registrado por: ${d.createdBy}`, 15, y);
+    if (d.status === 'VOIDED') {
+      doc.setTextColor(185, 28, 28);
+      doc.setFont('helvetica', 'bold');
+      doc.text('ANULADO', pageWidth - 15, y, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(55, 65, 81);
+      if (d.voidReason) { y += 6; doc.text(`Anulado: ${d.voidReason}`, 15, y); }
+    }
+
+    const lotText = (l: { code: string | null; expiration: string | null; quantity: number }[] | undefined) =>
+      (l || []).filter((x) => x.code || x.expiration)
+        .map((x) => `${x.code || 'sin N°'}${x.expiration ? ' (vence ' + this.formatDate(x.expiration) + ')' : ''}${l!.length > 1 ? ': ' + x.quantity : ''}`).join(', ') || '—';
+    autoTable(doc, {
+      startY: y + 8,
+      head: [['#', 'Código', 'Ítem', 'Lote', 'Cantidad', 'Costo unit.', 'Total']],
+      body: d.lines.map((l, i) => [
+        String(i + 1), l.code || '—', l.name, lotText(l.lots), `${l.quantity} ${l.unit || ''}`.trim(),
+        this.formatCurrency(l.unitCost), this.formatCurrency(l.total),
+      ]),
+      ...this.getTableStyles(),
+    });
+    this.drawTotals(doc, [{ label: 'Total al costo:', value: this.formatCurrency(d.total) }]);
+
+    if (d.notes) {
+      const finalY = (doc as any).lastAutoTable.finalY + 22;
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Observaciones:', 15, finalY);
+      doc.setFont('helvetica', 'normal');
+      doc.text(doc.splitTextToSize(d.notes, pageWidth - 30), 15, finalY + 6);
+    }
+    const sigY = doc.internal.pageSize.getHeight() - 35;
+    doc.setDrawColor(0, 0, 0);
+    doc.line(15, sigY, 95, sigY);
+    doc.line(pageWidth - 95, sigY, pageWidth - 15, sigY);
+    doc.setFontSize(8);
+    doc.text('Elaboró', 55, sigY + 5, { align: 'center' });
+    doc.text('Autorizó', pageWidth - 55, sigY + 5, { align: 'center' });
+    this.drawFooter(doc);
+    doc.save(`${d.type === 'IN' ? 'Entrada' : 'Salida'}_${d.code}.pdf`);
+  }
+
   // ═══════════════════════════════════════════════════════
   // HELPERS COMPARTIDOS
   // ═══════════════════════════════════════════════════════
@@ -680,6 +742,8 @@ export class DocumentsService {
 
   private formatDate(dateStr: string): string {
     if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    // Una fecha sin hora (2026-12-18) se lee como medianoche UTC: en Colombia quedaba el día anterior
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T12:00:00`) : new Date(dateStr);
+    return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 }
