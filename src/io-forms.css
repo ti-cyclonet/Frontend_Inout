@@ -386,3 +386,93 @@
   .io-form.io-form.io-form .btn { transition: none; }
   .io-form.io-form.io-form .btn:hover:not(:disabled) { transform: none; }
 }
+
+/* ═══ Ventanas de módulo: listas con barra, tablas y formularios en línea ═══
+ * Para las pestañas de trabajo (Entradas y salidas, Proveedores, Caja, Por
+ * vendedor…). Va junto con `io-form` en el contenedor: los campos y botones
+ * salen de arriba; las tarjetas repiten las del kit de paneles (.pk-panel).
+ *   <div class="io-form io-view"> .io-toolbar · .io-seg · .io-card · .io-table-wrap > .io-table · .io-empty · .io-tag
+ */
+.io-form.io-form.io-form.io-view { padding: 1rem 1.25rem 2rem; }
+
+.io-form.io-form.io-form .io-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0 0 0.9rem; }
+.io-form.io-form.io-form .io-toolbar .io-spacer { flex: 1; }
+.io-form.io-form.io-form .io-toolbar .io-search { flex: 1 1 280px; max-width: 420px; }
+
+/* Pestañas internas (Todos / Salidas / Entradas / Anulados) */
+.io-form.io-form.io-form .io-seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: #eef2f8; }
+.io-form.io-form.io-form .io-seg button { border: 0; background: transparent; min-height: 34px; padding: 0.3rem 1rem; border-radius: 999px; font-size: 0.86rem; font-weight: 600; color: var(--io-muted); transition: background-color 0.15s ease, color 0.15s ease; }
+.io-form.io-form.io-form .io-seg button:hover { color: var(--io-ink); }
+.io-form.io-form.io-form .io-seg button.active { background: #fff; color: var(--io-blue-d); box-shadow: 0 1px 3px rgba(11, 21, 48, 0.12); }
+.io-form.io-form.io-form .io-seg button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 123, 255, 0.3); }
+
+/* Tarjeta (formulario en línea o bloque de contenido) */
+.io-form.io-form.io-form .io-card { background: #fff; border: 1px solid #e6eaf2; border-radius: 16px; padding: 1.15rem 1.25rem; margin: 0 0 1rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05); min-width: 0; }
+.io-form.io-form.io-form .io-card.accent { border-top: 4px solid var(--io-blue); }
+.io-form.io-form.io-form .io-card.accent.out { border-top-color: var(--io-red); }
+.io-form.io-form.io-form .io-card.accent.in { border-top-color: var(--io-green); }
+.io-form.io-form.io-form .io-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin: 0 0 1rem; }
+.io-form.io-form.io-form .io-card-head h3 { margin: 0; font-size: 1.08rem; }
+.io-form.io-form.io-form .io-card-head p { margin: 0.2rem 0 0; color: var(--io-muted); font-size: 0.86rem; }
+.io-form.io-form.io-form .io-card-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.6rem; margin: 1rem -1.25rem -1.15rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--io-line-soft); background: var(--io-soft); border-radius: 0 0 16px 16px; }
+.io-form.io-form.io-form .io-card-foot .io-total { margin-right: auto; font-size: 0.9rem; color: var(--io-muted); }
+.io-form.io-form.io-form .io-card-foot .io-total b { font-family: var(--io-font-display); font-size: 1.2rem; color: var(--io-ink); margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
+
+/* Campos en fila */
+.io-form.io-form.io-form .io-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.85rem; margin: 0 0 0.9rem; }
+.io-form.io-form.io-form .io-fields .wide { grid-column: span 2; }
+.io-form.io-form.io-form .io-field { display: flex; flex-direction: column; gap: 0.35rem; margin: 0; }
+
+/* Avisos */
+.io-form.io-form.io-form .io-note { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0 0 0.9rem; padding: 0.65rem 0.9rem; border-radius: 12px; font-size: 0.86rem; background: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; }
+.io-form.io-form.io-form .io-note.warn { background: var(--io-orange-soft); color: #9a3412; border-color: #fed7aa; }
+.io-form.io-form.io-form .io-note.danger { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+/* Búsqueda con resultados debajo */
+.io-form.io-form.io-form .io-picker { position: relative; margin: 0 0 1rem; }
+.io-form.io-form.io-form .io-picker ul { list-style: none; margin: 0.35rem 0 0; padding: 0.35rem; max-height: 280px; overflow: auto; background: #fff; border: 1px solid var(--io-line-soft); border-radius: 14px; box-shadow: 0 18px 40px -12px rgba(11, 21, 48, 0.28); }
+.io-form.io-form.io-form .io-picker li button { width: 100%; display: flex; align-items: baseline; gap: 0.6rem; text-align: left; border: 0; background: transparent; padding: 0.55rem 0.7rem; border-radius: 10px; font-size: 0.9rem; color: var(--io-ink); }
+.io-form.io-form.io-form .io-picker li button:hover, .io-form.io-form.io-form .io-picker li button:focus-visible { background: var(--io-soft); outline: none; }
+.io-form.io-form.io-form .io-picker li small { color: var(--io-muted); }
+
+/* Tablas */
+.io-form.io-form.io-form .io-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e6eaf2; border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05); }
+.io-form.io-form.io-form .io-card .io-table-wrap { box-shadow: none; border-radius: 12px; }
+.io-form.io-form.io-form .io-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; color: var(--io-ink); }
+.io-form.io-form.io-form .io-table th { position: sticky; top: 0; background: var(--io-soft); color: var(--io-muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--io-line-soft); white-space: nowrap; }
+.io-form.io-form.io-form .io-table td { padding: 0.7rem 0.85rem; border-bottom: 1px solid #f1f4f9; vertical-align: middle; }
+.io-form.io-form.io-form .io-table tbody tr { transition: background-color 0.12s ease; }
+.io-form.io-form.io-form .io-table tbody tr:hover { background: #fafbfe; }
+.io-form.io-form.io-form .io-table tbody tr:last-child td { border-bottom: 0; }
+.io-form.io-form.io-form .io-table tfoot td { background: var(--io-soft); border-top: 1px solid var(--io-line-soft); border-bottom: 0; font-weight: 700; }
+.io-form.io-form.io-form .io-table :is(th, td).num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.io-form.io-form.io-form .io-table .io-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; font-weight: 600; color: var(--io-blue-d); white-space: nowrap; }
+.io-form.io-form.io-form .io-table .io-sub { display: block; margin-top: 0.1rem; color: var(--io-muted); font-size: 0.78rem; }
+.io-form.io-form.io-form .io-table .io-actions { display: flex; gap: 0.35rem; justify-content: flex-end; white-space: nowrap; }
+.io-form.io-form.io-form .io-table tr.muted td { color: var(--io-faint); }
+.io-form.io-form.io-form .io-table tr.muted .io-code { color: var(--io-faint); text-decoration: line-through; }
+/* Campos dentro de una tabla: más bajos que los del formulario */
+.io-form.io-form.io-form .io-table :is(input, select, .form-control, .form-select) { min-height: 38px; padding-top: 0.3rem; padding-bottom: 0.3rem; font-size: 0.88rem; }
+.io-form.io-form.io-form .io-table input[type="number"] { width: 120px; margin-left: auto; text-align: right; }
+
+/* Etiquetas de estado (iguales a .pk-chip) */
+.io-form.io-form.io-form .io-tag { display: inline-flex; align-items: center; padding: 0.14rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #f1f5f9; color: #475569; white-space: nowrap; vertical-align: 1px; }
+.io-form.io-form.io-form .io-tag.ok { background: #ecfdf5; color: #047857; }
+.io-form.io-form.io-form .io-tag.danger { background: #fff1f2; color: #be123c; }
+.io-form.io-form.io-form .io-tag.warn { background: #fff7ed; color: #c2410c; }
+.io-form.io-form.io-form .io-tag.info { background: #eef4ff; color: var(--io-blue-d); }
+
+/* Estado vacío / cargando */
+.io-form.io-form.io-form .io-empty { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 2.5rem 1rem; text-align: center; color: var(--io-muted); background: #fff; border: 1.5px dashed var(--io-line); border-radius: 16px; }
+.io-form.io-form.io-form .io-empty strong { font-family: var(--io-font-display); font-size: 1rem; color: var(--io-ink); }
+.io-form.io-form.io-form .io-empty small { max-width: 520px; font-size: 0.86rem; }
+.io-form.io-form.io-form .io-empty .io-empty-icon { width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #eef4ff; color: var(--io-blue-d); font-size: 1.35rem; margin-bottom: 0.2rem; }
+
+@media (max-width: 650px) {
+  .io-form.io-form.io-form.io-view { padding: 0.75rem 0.5rem 2rem; }
+  .io-form.io-form.io-form .io-fields .wide { grid-column: auto; }
+  .io-form.io-form.io-form .io-card-foot .io-total { width: 100%; }
+}
+
+/* Diálogo que confirma algo que se deshace (anular, retirar) */
+.swal2-popup.io-swal.io-swal-danger .swal2-confirm { background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 10px 22px -10px rgba(185, 28, 28, 0.7); }

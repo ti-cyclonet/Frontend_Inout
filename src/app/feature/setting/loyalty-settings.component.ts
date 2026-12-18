@@ -115,7 +115,7 @@ export class LoyaltySettingsComponent implements OnInit {
         this.loyalty.settings(true).subscribe();
         Swal.fire({ toast: true, position: 'top-end', icon: 'success', timer: 2200, showConfirmButton: false, title: 'Programa de puntos guardado' });
       },
-      error: (err) => { this.saving = false; Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: err?.error?.message || 'Intenta de nuevo.' }); },
+      error: (err) => { this.saving = false; Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'error', title: 'No se pudo guardar', text: err?.error?.message || 'Intenta de nuevo.' }); },
     });
   }
 
