@@ -20,6 +20,7 @@ import { PAYMENT_PLAN_LABELS, formatScheduleRange, planLabel } from './order-tra
 import { formatCop } from '../../shared/utils/currency.util';
 import { DeliveryOptions, OTHER_ZONE } from './delivery-options';
 import { GiftCardBuyComponent } from './gift-cards/gift-card-buy.component';
+import { CreditStatementComponent } from './credit-statement/credit-statement.component';
 import {
   GIFT_CARD_ITEM_TYPE, GIFT_CARD_PRODUCT_ID, GiftCardDraft, GiftCardOptions, GiftCardView,
   allocateGiftCards, formatExpiry, giftCardOptionsFrom,
@@ -205,7 +206,7 @@ interface MarketStats {
 @Component({
   selector: 'app-marketplace',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent, CollectionsSettingsComponent],
+  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, CreditStatementComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent, CollectionsSettingsComponent],
   templateUrl: './marketplace.component.html',
   styleUrls: ['./marketplace.component.css', './marketplace-store.css', './marketplace-checkout.css', './marketplace-themes.css']
 })
@@ -444,7 +445,7 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   clientLoginData = { email: '', password: '' };
   clientLoggedIn = false;
   clientEmail = '';
-  private clientToken: string | null = null;
+  protected clientToken: string | null = null;
   private get clientTokenKey(): string {
     return `marketplace_client_token_${this.tenantId}`;
   }
@@ -495,6 +496,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   clientProfile: any = null;
   /** Menú de la sesión junto al carrito. */
   sessionMenuOpen = false;
+  /** Modal "Mi estado de cuenta" (crédito del cliente en la tienda). */
+  showCreditStatement = false;
   /** Crédito del cliente con sesión en esta tienda (cupo, disponible, trámite). */
   clientCredit: any = null;
   /** Forma de pago elegida en el checkout con sesión. */
@@ -606,7 +609,7 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     return this.orderConsents.terms && this.orderConsents.habeasData;
   }
 
-  private baseUrl = environment.apiUrl;
+  protected baseUrl = environment.apiUrl;
   private authorizaUrl = environment.auth.authorizaUrl;
 
   constructor(
@@ -2993,6 +2996,17 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  /** Tiene crédito en la tienda (cupo aprobado o saldo por pagar): ve su estado de cuenta. */
+  get hasCreditStatement(): boolean {
+    const e = this.clientCredit?.eligibility;
+    return !!e && (e.approvedLimit > 0 || e.outstanding > 0);
+  }
+
+  openCreditStatement(): void {
+    this.sessionMenuOpen = false;
+    this.showCreditStatement = true;
+  }
+
   /** ¿Puede enviar una nueva solicitud (no tiene una en trámite)? */
   get canRequestCredit(): boolean {
     const c = this.clientCredit;
@@ -3346,6 +3360,7 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     this.clientEmail = '';
     this.clientProfile = null;
     this.clientCredit = null;
+    this.showCreditStatement = false;
     this.myGiftCards = [];
     this.selectedGiftCardIds = new Set();
     this.paymentPreference = 'CONTADO';
