@@ -132,7 +132,7 @@ export class PaymentMethodsSettingsComponent implements OnInit {
   }
 
   save(r: Row): void {
-    if (!r.draft.name.trim()) { Swal.fire({ icon: 'warning', title: 'Falta el nombre', confirmButtonColor: '#0066CC' }); return; }
+    if (!r.draft.name.trim()) { Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'warning', title: 'Falta el nombre' }); return; }
     const cash = r.draft.kind === 'EFECTIVO';
     this.patch(r, {
       name: r.draft.name.trim(),
@@ -176,6 +176,6 @@ export class PaymentMethodsSettingsComponent implements OnInit {
 
   private fail(e: any): void {
     const msg = e?.error?.message;
-    Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: Array.isArray(msg) ? msg.join(' ') : msg || 'Intenta de nuevo.', confirmButtonColor: '#0066CC' });
+    Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'error', title: 'No se pudo guardar', text: Array.isArray(msg) ? msg.join(' ') : msg || 'Intenta de nuevo.' });
   }
 }

@@ -339,10 +339,11 @@
   .loyalty-item { gap: 0.5rem; padding: 0.5rem; }
 }
 
-.loyalty-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
-.loyalty-kpis > div { display: flex; flex-direction: column; padding: 0.5rem 0.7rem; border-radius: 10px; background: #fff; border: 1px solid #ede9fe; }
-.loyalty-kpis span { font-size: 0.72rem; color: #6b7280; }
-.loyalty-kpis strong { font-size: 1.05rem; color: #4c1d95; }
-.loyalty-kpis small { font-size: 0.72rem; color: #6b7280; }
-.loyalty-kpis .warn strong { color: #b45309; }
+.loyalty-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1rem; }
+.loyalty-kpis > div { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.9rem 1.1rem; border-radius: 16px; background: #fff; border: 1px solid #e6eaf2; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.05); }
+.loyalty-kpis span { font-size: 0.78rem; font-weight: 600; color: #64748b; }
+.loyalty-kpis strong { font-family: Sora, Inter, "Segoe UI", sans-serif; font-size: 1.4rem; font-weight: 800; color: #0b2545; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.loyalty-kpis small { font-size: 0.76rem; color: #64748b; }
+.loyalty-kpis .warn { background: #fff7ed; border-color: #fed7aa; }
+.loyalty-kpis .warn strong { color: #c2410c; }
 @media (max-width: 700px) { .loyalty-kpis { grid-template-columns: 1fr 1fr; } }

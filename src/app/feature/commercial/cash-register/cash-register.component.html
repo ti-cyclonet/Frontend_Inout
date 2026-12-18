@@ -1,4 +1,4 @@
-<div class="cr">
+<div class="cr io-form">
   <p class="cr-muted" *ngIf="loading && !current">Cargando caja…</p>
 
   <!-- Sin caja abierta: abrir -->
@@ -99,14 +99,14 @@
             <td>{{ m.code }} · {{ movementLabels[m.type] }}</td>
             <td>{{ m.reason }}<span class="cr-muted" *ngIf="m.person"> · {{ m.person }}</span></td>
             <td class="r">{{ m.type === 'INGRESO' ? '+' : '−' }}{{ money(m.amount) }}</td>
-            <td class="r"><button type="button" class="btn btn-link btn-sm" (click)="printMovement(m, session)">Imprimir</button></td>
+            <td class="r"><button type="button" class="btn btn-outline-secondary btn-sm" (click)="printMovement(m, session)">Imprimir</button></td>
           </tr>
           <tr *ngFor="let c of session.cuts">
             <td>{{ when(c.createdAt) }}</td>
             <td>Corte {{ c.kind }}{{ c.kind === 'X' ? c.number : '' }}</td>
             <td>Esperado {{ money(c.expectedCash) }}<span *ngIf="c.countedCash !== null"> · contado {{ money(c.countedCash) }}</span></td>
             <td class="r" [ngClass]="diffClass(c.difference)">{{ diffText(c.difference) }}</td>
-            <td class="r"><button type="button" class="btn btn-link btn-sm" (click)="printCut(c, session)">Imprimir</button></td>
+            <td class="r"><button type="button" class="btn btn-outline-secondary btn-sm" (click)="printCut(c, session)">Imprimir</button></td>
           </tr>
         </tbody>
       </table>
@@ -134,7 +134,7 @@
             <td class="r">{{ h.expectedCash === null ? '—' : money(h.expectedCash) }}</td>
             <td class="r">{{ h.countedCash === null ? '—' : money(h.countedCash) }}</td>
             <td class="r" [ngClass]="diffClass(h.difference)">{{ diffText(h.difference) }}</td>
-            <td class="r"><button type="button" class="btn btn-link btn-sm" (click)="view(h)">Ver</button></td>
+            <td class="r"><button type="button" class="btn btn-outline-primary btn-sm" (click)="view(h)">Ver</button></td>
           </tr>
         </tbody>
       </table>

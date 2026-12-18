@@ -76,7 +76,7 @@ export class CashRegisterComponent implements OnInit {
   openCash(): void {
     const base = Number(this.openingCash);
     if (!(base >= 0) || this.openingCash === null) {
-      Swal.fire({ icon: 'warning', title: 'Escribe la base', text: 'Es el efectivo con el que empiezas (el sencillo). Puede ser 0.', confirmButtonColor: '#0066CC' });
+      Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'warning', title: 'Escribe la base', text: 'Es el efectivo con el que empiezas (el sencillo). Puede ser 0.' });
       return;
     }
     this.busy = true;
@@ -96,6 +96,7 @@ export class CashRegisterComponent implements OnInit {
     };
     const who = type === 'INGRESO' ? 'Quién lo trae (opcional)' : 'Quién lo recibe (opcional)';
     const { value } = await Swal.fire({
+      customClass: { popup: 'io-swal' },
       title: titles[type],
       html: `
         <p class="cr-swal-hint">${hints[type]}${type !== 'INGRESO' ? `<br>En la caja debería haber <strong>${money(this.s?.expectedCash)}</strong>.` : ''}</p>
@@ -108,7 +109,6 @@ export class CashRegisterComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Registrar',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#0066CC',
       focusConfirm: false,
       preConfirm: () => {
         const amount = Number((document.getElementById('cr-amount') as HTMLInputElement).value);
@@ -126,8 +126,9 @@ export class CashRegisterComponent implements OnInit {
         this.busy = false;
         this.refresh();
         Swal.fire({
+          customClass: { popup: 'io-swal' },
           icon: 'success', title: `${MOVEMENT_LABELS[type]} ${m.code}`, text: `${money(m.amount)} · ${m.reason}`,
-          showCancelButton: true, confirmButtonText: 'Imprimir recibo', cancelButtonText: 'Listo', confirmButtonColor: '#0066CC',
+          showCancelButton: true, confirmButtonText: 'Imprimir recibo', cancelButtonText: 'Listo',
         }).then((r) => { if (r.isConfirmed) this.printMovement(m, this.session!); });
       },
       error: (e) => { this.busy = false; this.fail(e, 'No se pudo registrar'); },
@@ -137,6 +138,7 @@ export class CashRegisterComponent implements OnInit {
   async cutX(): Promise<void> {
     if (!this.session) return;
     const { value, isConfirmed } = await Swal.fire({
+      customClass: { popup: 'io-swal' },
       title: 'Corte parcial (X)',
       html: `
         <p class="cr-swal-hint">Un corte para revisar la caja sin cerrarla (ej. al cambiar de turno). Si cuentas el efectivo, InOut te dice si cuadra.</p>
@@ -146,7 +148,6 @@ export class CashRegisterComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Hacer corte X',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#0066CC',
       preConfirm: () => {
         const raw = (document.getElementById('cr-counted') as HTMLInputElement).value;
         if (raw === '') return { counted: null };
@@ -167,6 +168,7 @@ export class CashRegisterComponent implements OnInit {
     if (!this.session) return;
     const expected = this.s?.expectedCash || 0;
     const { value, isConfirmed } = await Swal.fire({
+      customClass: { popup: 'io-swal' },
       title: `Cerrar ${esc(this.session.registerName)} (Z)`,
       html: `
         <p class="cr-swal-hint">Cuenta <strong>todo el efectivo del cajón, base incluida</strong>. Después de cerrar ya no se pueden registrar cobros en esta caja.</p>
@@ -179,7 +181,6 @@ export class CashRegisterComponent implements OnInit {
       showCancelButton: true,
       confirmButtonText: 'Cerrar caja',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#0066CC',
       didOpen: () => {
         const input = document.getElementById('cr-counted') as HTMLInputElement;
         const out = document.getElementById('cr-diff')!;
@@ -210,13 +211,13 @@ export class CashRegisterComponent implements OnInit {
     const d = cut.difference;
     const result = d === null ? 'Sin conteo' : Math.round(d) === 0 ? 'Cuadra exacto ✓' : d > 0 ? `Sobran ${money(d)}` : `Faltan ${money(-d)}`;
     Swal.fire({
+      customClass: { popup: 'io-swal' },
       icon: d === null || Math.round(d) === 0 ? 'success' : 'warning',
       title: cut.kind === 'Z' ? `Caja ${session.code} cerrada` : `Corte X${cut.number} hecho`,
       html: `Efectivo esperado <strong>${money(cut.expectedCash)}</strong>${cut.countedCash !== null ? ` · contado <strong>${money(cut.countedCash)}</strong>` : ''}<br>${result}`,
       showCancelButton: true,
       confirmButtonText: `Imprimir ${cut.kind}`,
       cancelButtonText: 'Listo',
-      confirmButtonColor: '#0066CC',
     }).then((r) => { if (r.isConfirmed) this.printCut(cut, session); });
   }
 
@@ -305,7 +306,7 @@ export class CashRegisterComponent implements OnInit {
 
   private print(title: string, body: string): void {
     const w = window.open('', '_blank', 'width=420,height=720');
-    if (!w) { Swal.fire({ icon: 'info', title: 'Permite las ventanas emergentes', text: 'El navegador bloqueó la ventana de impresión.', confirmButtonColor: '#0066CC' }); return; }
+    if (!w) { Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'info', title: 'Permite las ventanas emergentes', text: 'El navegador bloqueó la ventana de impresión.' }); return; }
     w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
       body{font-family:'Courier New',monospace;font-size:12px;width:72mm;margin:0 auto;padding:8px;color:#000}
       h1{font-size:14px;text-align:center;margin:4px 0}h2{font-size:12px;margin:10px 0 2px;border-bottom:1px dashed #000}
@@ -318,6 +319,6 @@ export class CashRegisterComponent implements OnInit {
 
   private fail(e: any, title: string): void {
     const msg = e?.error?.message;
-    Swal.fire({ icon: 'error', title, text: Array.isArray(msg) ? msg.join(' ') : msg || 'Intenta de nuevo.', confirmButtonColor: '#0066CC' });
+    Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'error', title, text: Array.isArray(msg) ? msg.join(' ') : msg || 'Intenta de nuevo.' });
   }
 }
