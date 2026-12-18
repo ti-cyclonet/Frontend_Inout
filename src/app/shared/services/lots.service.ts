@@ -14,6 +14,9 @@ export interface MaterialLot {
   remaining: number;
   sold: number;
   documents: number;
+  /** Salió por documentos de inventario (vencimiento, merma…): no es venta. */
+  writtenOff?: number;
+  writeOffDocuments?: number;
   supplier: string | null;
   document: string | null;
 }
@@ -43,7 +46,7 @@ export interface LotOptions extends MaterialLots {
 }
 
 export interface LotMovement {
-  sourceType: 'SALE' | 'ORDER';
+  sourceType: 'SALE' | 'ORDER' | 'ADJUST';
   sourceId: string;
   code: string | null;
   date: string;
