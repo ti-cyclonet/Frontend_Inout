@@ -54,6 +54,8 @@ export interface QuotedLine {
   listPrice: number;
   subtotal: number;
   promotion?: { id: string; name: string; discountPerUnit: number };
+  /** Precio de la lista del cliente o su descuento, si es el que se cobra. */
+  priceList?: { label: string; source: 'TIER' | 'LIST' | 'CUSTOMER' };
 }
 
 export interface PriceQuote {
@@ -87,7 +89,8 @@ export class PromotionsService {
   }
 
   /** Precio con la mejor promoción vigente en la tienda (panel), por línea. */
-  quote(items: { productId: string; itemType: string; quantity: number }[]): Observable<PriceQuote> {
-    return this.http.post<PriceQuote>(`${this.baseUrl}/quote`, { items });
+  /** Con `customerId`, aplica la lista de precios y el descuento del cliente (si la función está activa). */
+  quote(items: { productId: string; itemType: string; quantity: number }[], customerId?: string | null): Observable<PriceQuote> {
+    return this.http.post<PriceQuote>(`${this.baseUrl}/quote`, { items, ...(customerId ? { customerId } : {}) });
   }
 }
