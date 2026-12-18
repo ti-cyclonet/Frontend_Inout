@@ -69,6 +69,12 @@
               <small class="menu-credit" *ngIf="clientCredit?.eligibility?.approvedLimit > 0">
                 Crédito disponible: <strong>{{ formatCurrency(clientCredit.eligibility.available) }}</strong>
               </small>
+              <small class="menu-credit menu-credit--due" *ngIf="clientCredit?.eligibility?.outstanding > 0">
+                Saldo por pagar: <strong>{{ formatCurrency(clientCredit.eligibility.outstanding) }}</strong>
+              </small>
+              <a href="javascript:void(0)" class="menu-link" *ngIf="hasCreditStatement" (click)="openCreditStatement()">
+                {{ clientCredit?.eligibility?.outstanding > 0 ? 'Ver estado de cuenta y pagar' : 'Ver mi estado de cuenta' }}
+              </a>
               <a href="javascript:void(0)" class="menu-link" *ngIf="canRequestCredit" (click)="sessionMenuOpen = false; requestCredit()">
                 {{ clientCredit?.eligibility?.approvedLimit > 0 ? 'Solicitar aumento de cupo' : 'Solicitar crédito' }}
               </a>
@@ -876,6 +882,8 @@
 </div>
 
 <!-- Regala un bono -->
+<app-credit-statement *ngIf="showCreditStatement && clientToken" [baseUrl]="baseUrl" [token]="clientToken"
+  [storeName]="storeName || businessName" (close)="showCreditStatement = false"></app-credit-statement>
 <app-gift-card-buy *ngIf="showGiftBuy && giftCardOptions" [options]="giftCardOptions" [storeName]="storeName || businessName"
   [defaultSender]="clientLoggedIn ? clientDisplayName : ''" (add)="addGiftCardToCart($event)" (close)="showGiftBuy = false"></app-gift-card-buy>
 
