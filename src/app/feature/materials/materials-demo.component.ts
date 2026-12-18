@@ -10,18 +10,19 @@ import { MaterialCompositionComponent } from './composition/material-composition
 import { BulkEntryComponent } from '../kardex/bulk-entry/bulk-entry.component';
 import { PayablesComponent } from '../payables/payables.component';
 import { SuppliersAdminComponent } from '../payables/suppliers-admin.component';
+import { WithholdingsReportComponent } from '../payables/withholdings-report.component';
 
-type MaterialsTab = 'dashboard' | 'list' | 'composition' | 'bulk-entry' | 'payables' | 'suppliers' | 'docs';
+type MaterialsTab = 'dashboard' | 'list' | 'composition' | 'bulk-entry' | 'payables' | 'suppliers' | 'docs' | 'withholdings';
 
 /** Pestaña de ?tab= (enlaces de los paneles). */
 const TAB_OF: Record<string, MaterialsTab> = {
-  panel: 'dashboard', materiales: 'list', compuestos: 'composition', compras: 'bulk-entry', porpagar: 'payables', proveedores: 'suppliers', movimientos: 'docs',
+  panel: 'dashboard', materiales: 'list', compuestos: 'composition', compras: 'bulk-entry', porpagar: 'payables', proveedores: 'suppliers', movimientos: 'docs', retenciones: 'withholdings',
 };
 
 @Component({
   selector: 'app-materials-demo',
   standalone: true,
-  imports: [CommonModule, InventoryDocsComponent, MaterialsDashboardComponent, MaterialsListComponent, MaterialFormComponent, MaterialCompositionComponent, BulkEntryComponent, PayablesComponent, SuppliersAdminComponent],
+  imports: [CommonModule, InventoryDocsComponent, MaterialsDashboardComponent, MaterialsListComponent, MaterialFormComponent, MaterialCompositionComponent, BulkEntryComponent, PayablesComponent, SuppliersAdminComponent, WithholdingsReportComponent],
   template: `
     <div class="demo-container">
       <div class="demo-header">
@@ -73,6 +74,13 @@ const TAB_OF: Record<string, MaterialsTab> = {
           (click)="activeTab = 'suppliers'">
           Proveedores
         </button>
+        <button
+          class="tab-button"
+          *ngIf="withholdings$ | async"
+          [class.active]="activeTab === 'withholdings'"
+          (click)="activeTab = 'withholdings'">
+          Retenciones
+        </button>
       </div>
       
       <div class="demo-content">
@@ -83,6 +91,7 @@ const TAB_OF: Record<string, MaterialsTab> = {
         <app-inventory-docs *ngIf="activeTab === 'docs'" [start]="docStart"></app-inventory-docs>
         <app-payables *ngIf="activeTab === 'payables'" [supplier]="payablesSupplier"></app-payables>
         <app-suppliers-admin *ngIf="activeTab === 'suppliers'" (openPayables)="openPayables($event)"></app-suppliers-admin>
+        <app-withholdings-report *ngIf="activeTab === 'withholdings'"></app-withholdings-report>
       </div>
       
       <!-- Modal para crear material -->
@@ -184,6 +193,7 @@ export class MaterialsDemoComponent implements OnInit {
   
   /** «Por pagar», si el negocio usa cuentas por pagar. */
   readonly payables$ = inject(BusinessModulesService).on$('payables');
+  readonly withholdings$ = inject(BusinessModulesService).on$('withholdings');
   /** «Entradas y salidas», si el negocio usa documentos de inventario. */
   readonly stockDocs$ = inject(BusinessModulesService).on$('stockDocs');
   /** Ítem con el que se abre una salida (desde el Kardex). */

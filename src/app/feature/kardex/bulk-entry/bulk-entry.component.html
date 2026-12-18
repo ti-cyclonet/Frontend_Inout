@@ -62,8 +62,8 @@
 
           <!-- Documento -->
           <div class="search-field document-field">
-            <label class="search-label" title="Número de la factura del proveedor">N° Factura</label>
-            <input type="text" class="form-control search-input" maxlength="60" [(ngModel)]="documentNumber" (ngModelChange)="saveDraft()" placeholder="FAC-001234">
+            <label class="search-label" [title]="supportDoc ? 'El proveedor no factura: se numera como documento soporte' : 'Número de la factura del proveedor'">{{ supportDoc ? 'Cuenta de cobro (opcional)' : 'N° Factura' }}</label>
+            <input type="text" class="form-control search-input" maxlength="60" [(ngModel)]="documentNumber" (ngModelChange)="saveDraft()" [placeholder]="supportDoc ? 'Se numera DS-…' : 'FAC-001234'">
           </div>
 
           <!-- Fecha -->
@@ -240,6 +240,30 @@
           <strong>{{ formatCurrency(invoiceTotal) }}</strong>
         </div>
         <div class="invoice-error" *ngIf="headerError" role="alert">{{ headerError }}</div>
+
+        <!-- Retenciones que se le practican al proveedor -->
+        <div class="invoice-wh" *ngIf="withholdingsOn">
+          <p class="invoice-ds" *ngIf="supportDoc" role="note">
+            <strong>Documento soporte:</strong> {{ selectedSupplier?.name }} no está obligado a facturar; la compra se numera DS-… y puedes imprimir el documento al guardarla.
+          </p>
+          <div class="wh-head">
+            <span>Retenciones que le practicas</span>
+            <small *ngIf="!whConcepts.length">Créalas en Configuración › Retenciones.</small>
+          </div>
+          <div class="wh-chips" *ngIf="whConcepts.length" role="group" aria-label="Retenciones de la compra">
+            <label class="wh-chip" *ngFor="let c of whConcepts" [class.on]="whSelected.has(c.id)" [class.off]="c.problem" [title]="c.problem || ''">
+              <input type="checkbox" [checked]="whSelected.has(c.id)" (change)="toggleWithholding(c)" [disabled]="!!c.problem && !whSelected.has(c.id)">
+              <span>{{ c.name }}</span>
+              <small *ngIf="whSelected.has(c.id) && whAmount(c.id) !== null">− {{ formatCurrency(whAmount(c.id)!) }}</small>
+              <small *ngIf="whSelected.has(c.id) && whAmount(c.id) === null && !c.problem">{{ c.type === 'IVA' && !(+tax > 0) ? 'sin IVA' : 'bajo la base mínima' }}</small>
+              <small *ngIf="c.problem">falta en el período</small>
+            </label>
+          </div>
+          <div class="invoice-total net" *ngIf="withheld > 0">
+            <span>Neto a pagar</span>
+            <strong>{{ formatCurrency(netToPay) }}</strong>
+          </div>
+        </div>
       </div>
 
       <!-- Empty state -->

@@ -14,6 +14,7 @@ import { CompositionService } from '../../../shared/services/composition.service
 import { Customer } from '../../../shared/model/customer.model';
 import { CreditService, CreditEligibility, PaymentType } from '../../../shared/services/credit.service';
 import { CustomerPoints, LoyaltyService, LoyaltySettings, previewEarned } from '../../../shared/services/loyalty.service';
+import { WithholdingConcept, WithholdingsService, previewWithholdings } from '../../../shared/services/withholdings.service';
 import { PromotionsService } from '../../../shared/services/promotions.service';
 import { ProfitBubbleService } from '../../../shared/services/profit-bubble.service';
 import { forkJoin, of } from 'rxjs';
@@ -248,9 +249,40 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  /** Lo que se paga con dinero (el total menos lo pagado con puntos). */
+  /** Lo que se paga con dinero (el total menos lo pagado con puntos y lo que retiene el cliente). */
   get payTotal(): number {
-    return Math.max(0, Math.round(((Number(this.orderData.total) || 0) - this.redeemValue) * 100) / 100);
+    return Math.max(0, Math.round(((Number(this.orderData.total) || 0) - this.redeemValue - this.withheld) * 100) / 100);
+  }
+
+  // --- Retenciones que practica el cliente (solo de contado) ---
+  private readonly withholdingsApi = inject(WithholdingsService);
+  whConcepts: WithholdingConcept[] = [];
+  whSelected = new Set<string>();
+  get withholdingsOn(): boolean { return this.bm.isOn('withholdings'); }
+
+  private loadWithholdings(): void {
+    this.withholdingsApi.list().subscribe({
+      next: (r) => { this.whConcepts = r.concepts.filter((c) => c.active && c.appliesTo !== 'COMPRAS' && !c.problem); },
+      error: () => undefined,
+    });
+  }
+
+  get whPreview() {
+    if (!this.withholdingsOn || this.paymentType !== 'CONTADO' || !this.whSelected.size) return [];
+    const tax = Number(this.orderData.tax) || 0;
+    return previewWithholdings(this.whConcepts.filter((c) => this.whSelected.has(c.id)), { taxable: (Number(this.orderData.total) || 0) - tax, tax });
+  }
+
+  get withheld(): number { return Math.round(this.whPreview.reduce((s, w) => s + w.amount, 0) * 100) / 100; }
+  whAmount(id: string): number | null { return this.whPreview.find((w) => w.conceptId === id)?.amount ?? null; }
+
+  toggleWithholding(c: WithholdingConcept): void {
+    if (this.whSelected.has(c.id)) this.whSelected.delete(c.id);
+    else {
+      this.whConcepts.filter((x) => x.type === c.type).forEach((x) => this.whSelected.delete(x.id));
+      this.whSelected.add(c.id);
+    }
+    this.whSelected = new Set(this.whSelected);
   }
 
   /** Puntos que ganaría el cliente con esta venta. */
@@ -573,6 +605,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
     this.taxService.info().subscribe((t) => { this.taxLabel = t.label; this.taxPercent = t.percent; this.updateTotals(); });
     this.loadPaymentSetup();
     this.loyalty.settings().subscribe((s) => (this.loyaltySettings = s));
+    this.bm.on$('withholdings').subscribe((on) => { if (on && !this.whConcepts.length) this.loadWithholdings(); });
     this.loadSellers();
   }
 
@@ -710,7 +743,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
   setPaymentType(type: PaymentType): void {
     if (type === 'CREDITO' && !this.canUseCredit) return;
     this.paymentType = type;
-    if (type === 'CREDITO') { this.redeemOn = false; this.redeemPoints = null; }
+    if (type === 'CREDITO') { this.redeemOn = false; this.redeemPoints = null; this.whSelected = new Set(); }
   }
 
   /** ¿El cliente seleccionado puede comprar a crédito (sin mirar el total)? */
@@ -1160,6 +1193,7 @@ export class SaleFormComponent implements OnInit, OnDestroy {
       paymentType: this.paymentType,
       paymentMethod: this.paymentType === 'CONTADO' ? this.paymentMethod : undefined,
       redeemPoints: this.redeemActive ? Number(this.redeemPoints) : undefined,
+      withholdingConceptIds: this.whPreview.length ? [...this.whSelected] : undefined,
       paymentMethodId: this.paymentType === 'CONTADO' && !this.splitOn ? this.option(this.paymentKey)?.id || undefined : undefined,
       paymentReference: this.paymentType === 'CONTADO' && this.proofReference.trim() ? this.proofReference.trim() : undefined,
       payments: this.paymentType === 'CONTADO' && this.splitOn && this.payTotal > 0

@@ -75,6 +75,8 @@ export interface CreateSaleDto {
   sellerName?: string;
   /** Puntos del cliente que se redimen como parte del pago (solo contado). */
   redeemPoints?: number;
+  /** Retenciones que practica el cliente (solo de contado). */
+  withholdingConceptIds?: string[];
 }
 
 @Injectable({

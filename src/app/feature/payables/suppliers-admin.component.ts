@@ -7,6 +7,8 @@ import { Supplier } from '../../shared/models/supplier.model';
 import { SupplierInput, SupplierService } from '../../shared/services/supplier.service';
 import { PayablesService } from '../../shared/services/payables.service';
 import { decodeJwtPayload } from '../../shared/utils/jwt.util';
+import { BusinessModulesService } from '../../shared/services/business-modules.service';
+import { WITHHOLDING_TYPE_LABEL, WithholdingConcept, WithholdingsService } from '../../shared/services/withholdings.service';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const DOC_TYPES = ['NIT', 'CC', 'CE', 'PASAPORTE', 'OTRO'];
@@ -42,7 +44,7 @@ const DOC_TYPES = ['NIT', 'CC', 'CE', 'PASAPORTE', 'OTRO'];
         <tbody>
           <tr *ngFor="let s of filtered">
             <td><span class="io-code">{{ s.code || '—' }}</span></td>
-            <td><strong>{{ s.name }}</strong></td>
+            <td><strong>{{ s.name }}</strong> <span class="io-tag warn" *ngIf="withholdingsOn && s.requiresSupportDoc" title="No factura: sus compras llevan documento soporte">Doc. soporte</span></td>
             <td>{{ s.documentNumber ? (s.documentType || '') + ' ' + s.documentNumber : '—' }}</td>
             <td>{{ s.contactName || '—' }}<span class="io-sub" *ngIf="s.contactPhone">{{ s.contactPhone }}</span></td>
             <td>{{ s.city || '—' }}</td>
@@ -82,7 +84,17 @@ export class SuppliersAdminComponent implements OnInit {
   canOperate = false;
   private balances = new Map<string, { balance: number; overdue: number }>();
 
-  constructor(private supplierService: SupplierService, private payables: PayablesService) {}
+  /** Retenciones de compras que se le pueden dejar por defecto (función activa). */
+  concepts: WithholdingConcept[] = [];
+
+  constructor(
+    private supplierService: SupplierService,
+    private payables: PayablesService,
+    private bm: BusinessModulesService,
+    private withholdings: WithholdingsService,
+  ) {}
+
+  get withholdingsOn(): boolean { return this.bm.isOn('withholdings'); }
 
   ngOnInit(): void {
     const token = sessionStorage.getItem('token') || sessionStorage.getItem('authToken');
@@ -90,6 +102,13 @@ export class SuppliersAdminComponent implements OnInit {
     this.isAdmin = ['adminInout', 'admin'].includes(role);
     this.canOperate = this.isAdmin || ['operatorInout', 'operator'].includes(role);
     this.load();
+    this.bm.on$('withholdings').subscribe((on) => {
+      if (!on || this.concepts.length) return;
+      this.withholdings.list().subscribe({
+        next: (r) => { this.concepts = r.concepts.filter((c) => c.active && c.appliesTo !== 'VENTAS'); },
+        error: () => undefined,
+      });
+    });
   }
 
   get filtered(): Supplier[] {
@@ -137,6 +156,7 @@ export class SuppliersAdminComponent implements OnInit {
           <div>${field('su-tm', 'Plazo para pagarle (días)', s?.paymentTermDays ?? 0, 'type="number" min="0" max="365" step="1"')}
             <p class="pf-note">0 = de contado. Se propone al registrar sus facturas.</p></div>
           <div>${field('su-no', 'Notas', s?.notes, 'maxlength="500"')}</div>
+          ${this.withholdingsOn ? this.withholdingFields(s) : ''}
         </div>`,
       showCancelButton: true,
       confirmButtonText: s ? 'Guardar' : 'Crear proveedor',
@@ -151,6 +171,13 @@ export class SuppliersAdminComponent implements OnInit {
           contactPhone: val('su-ph'), contactEmail: val('su-em'), city: val('su-ci'), address: val('su-ad'),
           paymentTermDays: Number(val('su-tm') || 0), notes: val('su-no'),
         };
+        if (this.withholdingsOn) {
+          body.requiresSupportDoc = !!(document.getElementById('su-ds') as HTMLInputElement)?.checked;
+          body.withholdingConceptIds = this.concepts.filter((c) => (document.getElementById(`su-wh-${c.id}`) as HTMLInputElement)?.checked).map((c) => c.id);
+          const types = body.withholdingConceptIds.map((id) => this.concepts.find((c) => c.id === id)!.type);
+          const dup = types.find((t, i) => types.indexOf(t) !== i);
+          if (dup) return Swal.showValidationMessage(`Elige una sola ${WITHHOLDING_TYPE_LABEL[dup]} por proveedor.`);
+        }
         if (!body.name) return Swal.showValidationMessage('Escribe el nombre del proveedor.');
         if (!body.contactName) return Swal.showValidationMessage('Escribe el nombre del contacto.');
         const t = body.paymentTermDays!;
@@ -166,6 +193,20 @@ export class SuppliersAdminComponent implements OnInit {
     if (!res.isConfirmed) return;
     Swal.fire({ customClass: { popup: 'io-swal' }, icon: 'success', title: s ? 'Proveedor actualizado' : 'Proveedor creado', timer: 1600, showConfirmButton: false });
     this.load();
+  }
+
+  /** Documento soporte y retenciones por defecto (en el diálogo del proveedor). */
+  private withholdingFields(s?: Supplier): string {
+    const chosen = new Set(s?.withholdingConceptIds || []);
+    const list = this.concepts.length
+      ? this.concepts.map((c) => `<label class="pf-check"><input type="checkbox" id="su-wh-${c.id}" ${chosen.has(c.id) ? 'checked' : ''}>
+          <span>${esc(c.name)} <small>${esc(WITHHOLDING_TYPE_LABEL[c.type])} · ${c.effectiveRate !== null ? c.effectiveRate.toLocaleString('es-CO', { maximumFractionDigits: 4 }) + ' %' : 'falta en el período'}</small></span></label>`).join('')
+      : '<p class="pf-note">Aún no tienes retenciones de compras: créalas en Configuración › Retenciones.</p>';
+    return `
+      <div class="full pf-form-head"><strong>Retenciones y documento soporte</strong></div>
+      <label class="full pf-check"><input type="checkbox" id="su-ds" ${s?.requiresSupportDoc ? 'checked' : ''}>
+        <span>No está obligado a facturar <small>(sus compras llevan documento soporte DS-00001)</small></span></label>
+      <div class="full"><p class="pf-note">Retenciones que le practicas por defecto (se pueden cambiar en cada compra):</p>${list}</div>`;
   }
 
   async remove(s: Supplier): Promise<void> {
