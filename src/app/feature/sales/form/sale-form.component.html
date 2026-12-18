@@ -305,6 +305,22 @@
           <small class="points-note" *ngIf="earnPreview > 0">Con esta compra gana <strong>{{ earnPreview }} puntos</strong>.</small>
         </div>
 
+        <!-- Retenciones que practica el cliente (contado) -->
+        <div class="wh-box" *ngIf="withholdingsOn && paymentType === 'CONTADO' && whConcepts.length && orderData.total > 0">
+          <div class="wh-box-head">
+            <span>¿El cliente te practica retención?</span>
+            <small>Marca las que te descuenta: recibes el total menos ellas.</small>
+          </div>
+          <div class="wh-chips" role="group" aria-label="Retenciones del cliente">
+            <label class="wh-chip" *ngFor="let c of whConcepts" [class.on]="whSelected.has(c.id)">
+              <input type="checkbox" [checked]="whSelected.has(c.id)" (change)="toggleWithholding(c)">
+              <span>{{ c.name }}</span>
+              <small *ngIf="whSelected.has(c.id)">{{ whAmount(c.id) !== null ? '− ' + formatCurrency(whAmount(c.id)!) : (c.type === 'IVA' && !(+orderData.tax > 0) ? 'sin IVA' : 'bajo la base mínima') }}</small>
+            </label>
+          </div>
+          <small class="wh-box-note" *ngIf="withheld > 0">Te retiene <strong>{{ formatCurrency(withheld) }}</strong> · recibes <strong>{{ formatCurrency(payTotal) }}</strong>.</small>
+        </div>
+
         <!-- Contado: medio de pago (o dividido en varios) -->
         <div class="payment-methods" *ngIf="paymentType === 'CONTADO' && !splitOn && payTotal > 0">
           <button type="button" class="method-chip" *ngFor="let m of paymentMethods" [class.active]="paymentKey === m.key" (click)="selectMethod(m)">

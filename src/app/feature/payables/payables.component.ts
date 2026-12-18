@@ -10,6 +10,8 @@ import { CashService } from '../../shared/services/cash.service';
 import { decodeJwtPayload } from '../../shared/utils/jwt.util';
 import { paySupplierInvoice } from '../../shared/utils/supplier-payment-dialog';
 import { PANEL_KIT } from '../../shared/components/panel-kit/panel-kit.components';
+import { SupplierService } from '../../shared/services/supplier.service';
+import { DocumentsService } from '../../shared/services/documents.service';
 
 /** 2026-12-15 → 15/12/2026, como en la tabla. */
 const dmy = (d: string | null | undefined) => (d || '').slice(0, 10).split('-').reverse().join('/');
@@ -74,10 +76,10 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
           <tr *ngFor="let i of invoices" [class.muted]="i.status === 'ANULADA'">
             <td><span class="io-code">{{ i.code }}</span></td>
             <td><strong>{{ i.supplierName || '—' }}</strong></td>
-            <td>{{ i.supplierInvoiceNumber }}</td>
+            <td>{{ i.supplierInvoiceNumber }}<span class="io-sub" *ngIf="i.supportDocCode"><span class="io-tag warn" title="El proveedor no factura">Doc. soporte</span></span></td>
             <td>{{ i.date | date:'dd/MM/yyyy' }}</td>
             <td>{{ i.dueDate | date:'dd/MM/yyyy' }}<span class="io-sub"><span class="io-tag" [ngClass]="chipClass(i)">{{ chipText(i) }}</span></span></td>
-            <td class="num">{{ money(i.total) }}</td>
+            <td class="num">{{ money(i.total) }}<span class="io-sub" *ngIf="i.withheldTotal">retenido {{ money(i.withheldTotal) }}</span></td>
             <td class="num">{{ money(i.paid) }}</td>
             <td class="num"><b>{{ i.status === 'ANULADA' ? '—' : money(i.balance) }}</b></td>
             <td>
@@ -117,7 +119,12 @@ export class PayablesComponent implements OnInit {
   canOperate = false;
   private ready = false;
 
-  constructor(private payables: PayablesService, private cash: CashService) {}
+  constructor(
+    private payables: PayablesService,
+    private cash: CashService,
+    private suppliers: SupplierService,
+    private documents: DocumentsService,
+  ) {}
 
   ngOnInit(): void {
     const token = sessionStorage.getItem('token') || sessionStorage.getItem('authToken');
@@ -196,16 +203,27 @@ export class PayablesComponent implements OnInit {
       html: `
         <style>.pv{font-size:13px;text-align:left}.pv table{width:100%;border-collapse:collapse;margin:4px 0 12px}.pv td,.pv th{padding:4px 6px;border-bottom:1px solid #f1f5f9}.pv th{color:#6b7280;font-weight:600;text-align:left}.pv .n{text-align:right;white-space:nowrap}.pv h4{font-size:13px;margin:10px 0 2px;color:#374151}</style>
         <div class="pv">
-          <p style="margin:0 0 6px;color:#6b7280">Factura <strong style="color:#111827">${esc(d.supplierInvoiceNumber)}</strong> del ${esc(dmy(d.date))} · plazo ${d.paymentTermDays} día(s) · vence ${esc(dmy(d.dueDate))} · <strong>${INVOICE_STATUS_LABELS[d.status]}</strong></p>
+          <p style="margin:0 0 6px;color:#6b7280">${d.supportDocCode ? 'Documento soporte' : 'Factura'} <strong style="color:#111827">${esc(d.supplierInvoiceNumber)}</strong> del ${esc(dmy(d.date))} · plazo ${d.paymentTermDays} día(s) · vence ${esc(dmy(d.dueDate))} · <strong>${INVOICE_STATUS_LABELS[d.status]}</strong></p>
           ${d.status === 'ANULADA' ? `<p style="color:#b91c1c;margin:0 0 6px">Anulada por ${esc(d.voidedByEmail)}: ${esc(d.voidReason)}</p>` : ''}
           <h4>Materiales</h4>
           <table><thead><tr><th>Material</th><th class="n">Cantidad</th><th class="n">V. unitario</th><th class="n">Subtotal</th></tr></thead><tbody>${lines}</tbody></table>
-          <table style="width:auto;margin-left:auto">${row('Subtotal', d.subtotal, true)}${row('Descuento', -d.discount)}${row('IVA', d.tax)}${row('Otros cargos', d.charges)}${row('Total', d.total, true)}${row('Pagado', d.paid, true)}</table>
+          <table style="width:auto;margin-left:auto">${row('Subtotal', d.subtotal, true)}${row('Descuento', -d.discount)}${row('IVA', d.tax)}${row('Otros cargos', d.charges)}${row('Total', d.total, true)}${(d.withholdings || []).map((w) => row(`${esc(w.name)} (${w.rate.toLocaleString('es-CO', { maximumFractionDigits: 4 })} %)`, -w.amount)).join('')}${d.withheldTotal ? row('Neto a pagar', d.netTotal ?? d.total - d.withheldTotal, true) : ''}${row('Pagado', d.paid, true)}</table>
           <h4>Abonos</h4>
           <table><tbody>${pays}</tbody></table>
           ${d.notes ? `<p style="color:#6b7280">Nota: ${esc(d.notes)}</p>` : ''}
         </div>`,
       confirmButtonText: 'Cerrar',
+      showDenyButton: !!d.supportDocCode,
+      denyButtonText: '📄 Documento soporte',
+    }).then(async (r) => {
+      if (!r.isDenied) return;
+      const list = await firstValueFrom(this.suppliers.getSuppliers()).catch(() => []);
+      const sup = list.find((x) => x.id === d.supplierId);
+      this.documents.generateSupportDocument({
+        invoice: d,
+        supplier: sup || { name: d.supplierName || '', documentType: null, documentNumber: null, address: null, city: null, contactPhone: null } as any,
+        lines: d.lines.filter((l) => !l.voided).map((l) => ({ name: l.materialName, code: '', quantity: l.quantity, unitPrice: l.unitPrice, total: l.subtotal })),
+      });
     });
   }
 

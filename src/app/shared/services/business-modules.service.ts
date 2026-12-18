@@ -5,10 +5,10 @@ import { environment } from '../../../environments/environment';
 
 export type ModuleKey =
   | 'cash' | 'sellers' | 'commissions' | 'priceLists' | 'credit' | 'loyalty' | 'combos' | 'giftCards'
-  | 'payables' | 'lots' | 'stockDocs' | 'delivery' | 'kitchen' | 'tables';
+  | 'payables' | 'withholdings' | 'lots' | 'stockDocs' | 'delivery' | 'kitchen' | 'tables';
 
 /** Funciones nuevas o propias de un sector: mientras no se sabe, no se muestran. */
-const OFF_UNTIL_KNOWN: ModuleKey[] = ['kitchen', 'tables', 'lots', 'priceLists'];
+const OFF_UNTIL_KNOWN: ModuleKey[] = ['kitchen', 'tables', 'lots', 'priceLists', 'withholdings'];
 
 export interface BusinessModule {
   key: ModuleKey;

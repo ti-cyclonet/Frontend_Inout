@@ -21,6 +21,7 @@ import { PayablesService, dueDateOf } from '../../../shared/services/payables.se
 import { CashService } from '../../../shared/services/cash.service';
 import { paySupplierInvoice } from '../../../shared/utils/supplier-payment-dialog';
 import { todayLocal } from '../../../shared/utils/local-date';
+import { AppliedWithholding, WITHHOLDING_TYPE_LABEL, WithholdingConcept, WithholdingsService, previewWithholdings } from '../../../shared/services/withholdings.service';
 
 interface BulkItem {
   materialId: string;
@@ -45,6 +46,8 @@ interface PurchaseDraft {
   discount?: number;
   tax?: number;
   charges?: number;
+  /** Retenciones elegidas (ids del maestro). */
+  withholdingIds?: string[];
 }
 
 /** Un borrador más viejo que esto ya no se ofrece. */
@@ -132,6 +135,47 @@ export class BulkEntryComponent implements OnInit {
   private readonly bmSub = this.bm.modules$.pipe(takeUntilDestroyed()).subscribe();
   get payablesOn(): boolean { return this.bm.isOn('payables'); }
   get lotsOn(): boolean { return this.bm.isOn('lots'); }
+  get withholdingsOn(): boolean { return this.bm.isOn('withholdings'); }
+
+  // --- Retenciones y documento soporte ---
+  private readonly withholdingsApi = inject(WithholdingsService);
+  /** Retenciones de compras del maestro (activas), con la tarifa y la base del período. */
+  whConcepts: WithholdingConcept[] = [];
+  whSelected = new Set<string>();
+  private readonly whSub = this.bm.on$('withholdings').pipe(takeUntilDestroyed()).subscribe((on) => {
+    if (!on || this.whConcepts.length) return;
+    this.withholdingsApi.list().subscribe({
+      next: (r) => { this.whConcepts = r.concepts.filter((c) => c.active && c.appliesTo !== 'VENTAS'); },
+      error: () => undefined,
+    });
+  });
+
+  /** El proveedor no factura: la compra lleva documento soporte y su número es opcional. */
+  get supportDoc(): boolean { return this.withholdingsOn && !!this.selectedSupplier?.requiresSupportDoc; }
+
+  /** Retenciones que aplican a esta compra (las que no llegan a la base mínima no salen). */
+  get whPreview(): AppliedWithholding[] {
+    if (!this.withholdingsOn) return [];
+    const chosen = this.whConcepts.filter((c) => this.whSelected.has(c.id));
+    return previewWithholdings(chosen, { taxable: Math.max(0, this.grandTotal - (+this.discount || 0)), tax: +this.tax || 0 });
+  }
+
+  get withheld(): number { return Math.round(this.whPreview.reduce((s, w) => s + w.amount, 0) * 100) / 100; }
+  get netToPay(): number { return Math.round((this.invoiceTotal - this.withheld) * 100) / 100; }
+
+  whTypeLabel(c: WithholdingConcept): string { return WITHHOLDING_TYPE_LABEL[c.type]; }
+  whAmount(id: string): number | null { return this.whPreview.find((w) => w.conceptId === id)?.amount ?? null; }
+
+  toggleWithholding(c: WithholdingConcept): void {
+    if (this.whSelected.has(c.id)) this.whSelected.delete(c.id);
+    else {
+      // Una sola por tipo: la nueva reemplaza a la otra del mismo tipo
+      this.whConcepts.filter((x) => x.type === c.type).forEach((x) => this.whSelected.delete(x.id));
+      this.whSelected.add(c.id);
+    }
+    this.whSelected = new Set(this.whSelected);
+    this.saveDraft();
+  }
 
   constructor(
     private http: HttpClient,
@@ -184,6 +228,7 @@ export class BulkEntryComponent implements OnInit {
     this.selectedSupplier = supplier;
     this.supplierSearch = supplier.name;
     this.paymentTermDays = supplier.paymentTermDays || 0;
+    this.whSelected = new Set(supplier.withholdingConceptIds || []);
     this.showSupplierDropdown = false;
     this.saveDraft();
   }
@@ -191,6 +236,7 @@ export class BulkEntryComponent implements OnInit {
   clearSupplier(): void {
     this.selectedSupplier = null;
     this.supplierSearch = '';
+    this.whSelected = new Set();
     this.saveDraft();
   }
 
@@ -504,7 +550,8 @@ export class BulkEntryComponent implements OnInit {
         paymentTermDays: this.paymentTermDays,
         discount: this.discount,
         tax: this.tax,
-        charges: this.charges
+        charges: this.charges,
+        withholdingIds: [...this.whSelected]
       };
       localStorage.setItem(this.draftKey(), JSON.stringify(draft));
     } catch { /* sin almacenamiento: la compra sigue en pantalla */ }
@@ -518,8 +565,10 @@ export class BulkEntryComponent implements OnInit {
     const d = this.pendingDraft;
     this.pendingDraft = null;
     if (!d) return;
-    this.selectedSupplier = d.supplier;
+    // El proveedor con sus datos de hoy (documento soporte, retenciones), si sigue en la lista
+    this.selectedSupplier = (d.supplier && this.suppliers.find((s) => s.id === d.supplier!.id)) || d.supplier;
     this.supplierSearch = d.supplier?.name || '';
+    this.whSelected = new Set(d.withholdingIds ?? d.supplier?.withholdingConceptIds ?? []);
     this.documentNumber = d.documentNumber || '';
     this.purchaseDate = d.purchaseDate || this.purchaseDate;
     this.items = Array.isArray(d.items) ? d.items : [];
@@ -560,6 +609,7 @@ export class BulkEntryComponent implements OnInit {
   get headerError(): string {
     if ([this.discount, this.tax, this.charges].some((v) => (+v || 0) < 0)) return 'Descuento, IVA y cargos no pueden ser negativos.';
     if ((+this.discount || 0) > this.grandTotal) return 'El descuento no puede pasar del subtotal.';
+    if (this.netToPay < 0) return 'Las retenciones no pueden superar el total de la factura.';
     const t = +this.paymentTermDays;
     if (!Number.isInteger(t) || t < 0 || t > 365) return 'El plazo va de 0 a 365 días.';
     return '';
@@ -571,7 +621,7 @@ export class BulkEntryComponent implements OnInit {
 
   // --- Submit ---
   canSubmit(): boolean {
-    return !!(this.selectedSupplier && this.documentNumber?.trim() && this.purchaseDate && this.items.length > 0 && !this.headerError);
+    return !!(this.selectedSupplier && (this.documentNumber?.trim() || this.supportDoc) && this.purchaseDate && this.items.length > 0 && !this.headerError);
   }
 
   onSubmit(): void {
@@ -580,7 +630,9 @@ export class BulkEntryComponent implements OnInit {
 
     this.payables.create({
       supplierId: this.selectedSupplier!.id,
-      supplierInvoiceNumber: this.documentNumber.trim(),
+      supplierInvoiceNumber: this.documentNumber.trim() || undefined,
+      // Con la función activa se envían siempre (aunque sea []): lo que se ve es lo que se retiene
+      ...(this.withholdingsOn ? { withholdingConceptIds: [...this.whSelected] } : {}),
       date: this.purchaseDate,
       paymentTermDays: +this.paymentTermDays || 0,
       discount: +this.discount || 0,
@@ -598,8 +650,10 @@ export class BulkEntryComponent implements OnInit {
         this.submitting = false;
 
         // Datos del comprobante antes de limpiar el formulario
+        const supplier = this.selectedSupplier!;
+        const lines = this.items.map((item) => ({ name: item.materialName, code: item.materialCode, quantity: item.quantity, unitPrice: item.unitPrice, total: item.total }));
         const receiptData = {
-          document: this.documentNumber,
+          document: invoice.supplierInvoiceNumber,
           date: this.purchaseDate,
           supplier: this.selectedSupplier!.name,
           items: this.items.map(item => ({
@@ -617,23 +671,28 @@ export class BulkEntryComponent implements OnInit {
         this.loadMaterials();
 
         const paid = invoice.status === 'PAGADA';
+        const withheld = invoice.withheldTotal || 0;
+        const whLine = withheld > 0 ? `<br>Retenciones: <strong>${this.formatCurrency(withheld)}</strong> (las declaras tú a la DIAN).` : '';
+        const dsLine = invoice.supportDocCode ? `<br>Documento soporte <strong>${invoice.supportDocCode}</strong>.` : '';
         const due = paid ? 'Quedó pagada de contado.' : invoice.paymentTermDays
           ? `Vence el <strong>${invoice.dueDate.split('-').reverse().join('/')}</strong> (${invoice.paymentTermDays} días).`
           : 'De contado: vence hoy.';
         Swal.fire({
           icon: 'success',
           title: `Compra ${invoice.code} registrada`,
-          html: `Entraron <strong>${count}</strong> material(es) de la factura <strong>${invoice.supplierInvoiceNumber}</strong>.`
-            + `<br>${paid ? 'Total' : 'Total por pagar'}: <strong>${this.formatCurrency(invoice.total)}</strong>. ${due}`,
+          html: `Entraron <strong>${count}</strong> material(es) de ${invoice.supportDocCode ? 'la compra' : 'la factura'} <strong>${invoice.supplierInvoiceNumber}</strong>.`
+            + dsLine + whLine
+            + `<br>${paid ? 'Pagado al proveedor' : 'Por pagar al proveedor'}: <strong>${this.formatCurrency(invoice.netTotal ?? invoice.total)}</strong>. ${due}`,
           confirmButtonColor: '#0066CC',
           showDenyButton: invoice.total > 0 && !paid,
           denyButtonColor: '#16a34a',
           showCancelButton: true,
-          confirmButtonText: '📄 Comprobante',
+          confirmButtonText: invoice.supportDocCode ? '📄 Documento soporte' : '📄 Comprobante',
           denyButtonText: '💵 Pagar ahora',
           cancelButtonText: 'Cerrar'
         }).then((result) => {
-          if (result.isConfirmed) this.documentsService.generatePurchaseReceipt(receiptData);
+          if (result.isConfirmed && invoice.supportDocCode) this.documentsService.generateSupportDocument({ invoice, supplier, lines });
+          else if (result.isConfirmed) this.documentsService.generatePurchaseReceipt(receiptData);
           if (result.isDenied) paySupplierInvoice(invoice, this.payables, this.cash);
         });
       },
@@ -656,6 +715,7 @@ export class BulkEntryComponent implements OnInit {
     this.discount = 0;
     this.tax = 0;
     this.charges = 0;
+    this.whSelected = new Set();
     this.resetCurrentItem();
   }
 

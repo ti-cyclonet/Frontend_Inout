@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { AppliedWithholding } from './withholdings.service';
 
 export type InvoiceStatus = 'PENDIENTE' | 'PARCIAL' | 'PAGADA' | 'ANULADA';
 export type InvoiceAging = 'VENCIDA' | 'VENCE_PRONTO' | 'AL_DIA';
@@ -21,6 +22,13 @@ export interface PurchaseInvoice {
   tax: number;
   charges: number;
   total: number;
+  /** Retenciones practicadas al proveedor. */
+  withholdings?: AppliedWithholding[];
+  withheldTotal?: number;
+  /** A pagar al proveedor (total − retenciones). */
+  netTotal?: number;
+  /** Documento soporte (proveedor que no factura). */
+  supportDocCode?: string | null;
   paid: number;
   balance: number;
   status: InvoiceStatus;
@@ -65,7 +73,10 @@ export interface PayablesSummary {
 
 export interface CreatePurchaseInvoice {
   supplierId: string;
-  supplierInvoiceNumber: string;
+  /** Opcional si el proveedor no factura (va el documento soporte). */
+  supplierInvoiceNumber?: string;
+  /** Retenciones a practicar ([] = ninguna; sin enviar = las del proveedor). */
+  withholdingConceptIds?: string[];
   date: string;
   paymentTermDays?: number;
   discount?: number;
