@@ -273,9 +273,9 @@ export class OrdersComponent implements OnInit, OnDestroy {
     }
     if (this.isShotraManaged(order)) badges.push({ text: '🛵 Entrega con Shotra · avanza sola', cls: 'badge-shotra' });
     if (order.refundPending) badges.push({ text: '↩ Devolución pendiente', cls: 'badge-refund' });
-    // Taller enlazado: la tienda ve en qué va su taller; el taller ve de qué tienda es
+    // Negocio enlazado: quien pide ve en qué va quien prepara; quien prepara ve de quién es
     for (const s of this.supplierRefs(order)) {
-      badges.push({ text: `🧵 ${s.workshopName}: ${this.supplierStatusText(s)}`, cls: s.status === 'CANCELLED' ? 'badge-refund' : s.received ? 'badge-ready' : 'badge-make' });
+      badges.push({ text: `🔗 ${s.workshopName}: ${this.supplierStatusText(s)}`, cls: s.status === 'CANCELLED' ? 'badge-refund' : s.received ? 'badge-ready' : 'badge-make' });
     }
     const linked = (order as any).linkedStore;
     if (linked) badges.push({ text: `🏪 Pedido de ${linked.storeName} · ${linked.orderCode}`, cls: 'badge-plan' });
@@ -288,9 +288,9 @@ export class OrdersComponent implements OnInit, OnDestroy {
     return Array.isArray(refs) ? refs : [];
   }
 
-  /** "En producción · listo ~vie 4 dic, 3:00 p. m." / "✓ Recibido" / "Cancelado por el taller". */
+  /** "En producción · listo ~vie 4 dic, 3:00 p. m." / "✓ Recibido" / "canceló su pedido". */
   supplierStatusText(s: any): string {
-    if (s.received) return '✓ recibido en la tienda';
+    if (s.received) return '✓ recibido';
     if (s.status === 'CANCELLED') return 'canceló su pedido';
     const label = this.getStatusLabel(s.status);
     const eta = s.estimatedReadyAt ? new Date(s.estimatedReadyAt) : null;
