@@ -106,24 +106,13 @@
           </div>
         </div>
 
-        <!-- Fila 5: Dirección (full width) -->
-        <div class="form-group">
-          <label>Dirección</label>
-          <input type="text" class="form-control" formControlName="address" placeholder="Dirección completa">
-        </div>
       </ng-container>
 
       <!-- Persona Jurídica -->
       <ng-container *ngIf="isLegalEntity">
-        <div class="row-2">
-          <div class="form-group">
-            <label>Razón Social</label>
-            <input type="text" class="form-control" formControlName="businessName" placeholder="Nombre empresa">
-          </div>
-          <div class="form-group">
-            <label>Dirección</label>
-            <input type="text" class="form-control" formControlName="address" placeholder="Dirección">
-          </div>
+        <div class="form-group">
+          <label>Razón Social</label>
+          <input type="text" class="form-control" formControlName="businessName" placeholder="Nombre empresa">
         </div>
         <div class="row-2">
           <div class="form-group">
