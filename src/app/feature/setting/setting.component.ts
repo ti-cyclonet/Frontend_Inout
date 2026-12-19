@@ -117,13 +117,12 @@ export class SettingComponent implements OnInit {
         const on = this.modules.modules.filter((m) => m.enabled && m.available).length;
         return `${this.modules.sectorLabel} · ${on} activa${on === 1 ? '' : 's'}`;
       }
-      case 'taller': return 'Tienda ↔ taller que te fabrica';
+      case 'taller': return 'Otro negocio de InOut que te prepara productos';
       case 'facturacion': return 'Con estos datos te factura CycloNet';
       case 'einvoicing': return 'Factura electrónica DIAN';
       case 'mediospago': return 'Datáfonos, cuentas y billeteras con su comisión';
       case 'puntos': return 'Cuánto ganan tus clientes y cuánto vale cada punto';
       case 'retenciones': return 'Fuente, ReteIVA y ReteICA · base en UVT del período';
-      case 'preferencias': return 'Domicilios con Shotra';
       case 'periodos': return this.periodoActivo ? `Activo: ${this.periodName(this.periodoActivo)}` : 'Sin período activo';
       case 'parametros': return this.periodName(this.periodoVistaParametros || this.periodoActivo);
       case 'produccion': return this.periodName(this.periodoActivo);

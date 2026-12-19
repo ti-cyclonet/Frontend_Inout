@@ -18,7 +18,7 @@ interface WorkshopProduct { id: string; name: string; price: number; madeToOrder
 interface StoreMapping { productId: string; name: string; price: number; madeToOrder: boolean; workshopProductId: string | null }
 
 /**
- * Taller enlazado (Configuración): la TIENDA invita a su taller con un código
+ * Negocio enlazado (Configuración; internamente «tienda» y «taller»): la TIENDA invita a su taller con un código
  * y elige qué producto del taller fabrica cada prenda; el TALLER acepta el
  * código. Con el enlace activo, al pasar la tienda un pedido a "En
  * producción" InOut se lo pide al taller y se sincronizan (backend:
@@ -31,60 +31,61 @@ interface StoreMapping { productId: string; name: string; price: number; madeToO
   template: `
     <div class="sl">
       <p class="sl-help">
-        Si vendes prendas que fabrica otro negocio de InOut (tu taller), enlázalos: cuando pases un pedido a <strong>En producción</strong>,
-        InOut se lo pide al taller con la talla, las medidas y la tela; ves su avance y, cuando te lo entrega, el stock entra solo y tu pedido pasa a <strong>Listo</strong>.
+        Si vendes productos que prepara otro negocio de InOut (un taller que te confecciona, una cocina que te hace un plato…), enlázalos:
+        cuando pases un pedido a <strong>En producción</strong>, InOut se lo pide a ese negocio con los detalles del pedido; ves su avance y,
+        cuando te lo entrega, el stock entra solo y tu pedido pasa a <strong>Listo</strong>.
       </p>
       <p class="sl-muted" *ngIf="loading">Cargando…</p>
 
       <ng-container *ngIf="!loading">
-        <!-- Tienda: mis talleres -->
-        <h4 class="sl-title">Mi taller <small>(si vendes lo que otro fabrica)</small></h4>
+        <!-- Tienda: negocios que me preparan -->
+        <h4 class="sl-title">Quién me prepara productos <small>(si vendes lo que otro negocio hace)</small></h4>
         <div class="sl-card" *ngFor="let l of storeLinks">
           <ng-container *ngIf="l.status === 'PENDING'">
-            <p class="sl-row"><strong>Invitación pendiente</strong> · compártele este código a tu taller:</p>
+            <p class="sl-row"><strong>Invitación pendiente</strong> · compártele este código a ese negocio:</p>
             <div class="sl-code">
               <span>{{ l.inviteCode }}</span>
               <button type="button" class="sl-btn" (click)="copy(l.inviteCode!)">{{ copied === l.inviteCode ? '✓ Copiado' : 'Copiar' }}</button>
             </div>
-            <p class="sl-muted">El taller lo escribe en <em>Configuración → Taller enlazado → Aceptar invitación</em>.</p>
+            <p class="sl-muted">Ese negocio lo escribe en <em>Configuración → Negocio enlazado → Aceptar invitación</em>.</p>
             <button type="button" class="sl-link sl-danger" *ngIf="isAdmin" (click)="revoke(l)">Anular invitación</button>
           </ng-container>
 
           <ng-container *ngIf="l.status === 'ACTIVE'">
-            <p class="sl-row">🧵 Enlazado con <strong>{{ l.partnerName || 'tu taller' }}</strong></p>
-            <button type="button" class="sl-btn" (click)="toggleProducts(l)">{{ openLinkId === l.id ? 'Ocultar prendas' : 'Elegir qué prendas fabrica' }}</button>
+            <p class="sl-row">🔗 Enlazado con <strong>{{ l.partnerName || 'el negocio enlazado' }}</strong></p>
+            <button type="button" class="sl-btn" (click)="toggleProducts(l)">{{ openLinkId === l.id ? 'Ocultar productos' : 'Elegir qué productos te prepara' }}</button>
             <button type="button" class="sl-link sl-danger" *ngIf="isAdmin" (click)="revoke(l)">Cancelar enlace</button>
 
             <div class="sl-map" *ngIf="openLinkId === l.id">
-              <p class="sl-muted" *ngIf="!mappings.length">Aún no tienes productos. Crea tus prendas en Productos y vuelve aquí.</p>
+              <p class="sl-muted" *ngIf="!mappings.length">Aún no tienes productos. Créalos en Productos y vuelve aquí.</p>
               <table *ngIf="mappings.length">
-                <thead><tr><th>Mi producto</th><th>Lo fabrica el taller como…</th></tr></thead>
+                <thead><tr><th>Mi producto</th><th>Lo prepara el negocio enlazado como…</th></tr></thead>
                 <tbody>
                   <tr *ngFor="let m of mappings">
                     <td>{{ m.name }}</td>
                     <td>
                       <select [ngModel]="m.workshopProductId || ''" (ngModelChange)="setMapping(l, m, $event)" [disabled]="!isAdmin || savingId === m.productId">
-                        <option value="">— Lo hago yo (no se le pide al taller) —</option>
+                        <option value="">— Lo hago yo (no se le pide a nadie) —</option>
                         <option *ngFor="let w of catalog" [value]="w.id">{{ w.name }} · {{ money(w.price) }}{{ w.madeToOrder ? ' · bajo pedido' : '' }}</option>
                       </select>
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <p class="sl-muted">Al enlazar una prenda queda <strong>bajo pedido</strong>. Su costo será el precio del taller.</p>
+              <p class="sl-muted">Al enlazar un producto queda <strong>bajo pedido</strong>. Su costo será el precio del negocio enlazado.</p>
             </div>
           </ng-container>
         </div>
-        <button type="button" class="sl-primary" *ngIf="isAdmin && !hasPendingInvite" (click)="invite()" [disabled]="busy">+ Invitar a mi taller</button>
+        <button type="button" class="sl-primary" *ngIf="isAdmin && !hasPendingInvite" (click)="invite()" [disabled]="busy">+ Invitar a un negocio</button>
 
-        <!-- Taller: tiendas que me piden -->
-        <h4 class="sl-title">Tiendas que me piden <small>(si tú fabricas para otro negocio)</small></h4>
+        <!-- Taller: negocios que me piden -->
+        <h4 class="sl-title">Negocios que me piden <small>(si tú preparas productos para otro negocio)</small></h4>
         <div class="sl-card" *ngFor="let l of workshopLinks">
-          <p class="sl-row">🏪 Fabricas para <strong>{{ l.partnerName || 'una tienda' }}</strong>. Sus pedidos llegan a tu tablero como confirmados.</p>
+          <p class="sl-row">🏪 Preparas productos para <strong>{{ l.partnerName || 'otro negocio' }}</strong>. Sus pedidos llegan a tu tablero como confirmados.</p>
           <button type="button" class="sl-link sl-danger" *ngIf="isAdmin" (click)="revoke(l)">Cancelar enlace</button>
         </div>
         <div class="sl-accept" *ngIf="isAdmin">
-          <label for="sl-code">Aceptar invitación de una tienda</label>
+          <label for="sl-code">Aceptar invitación de otro negocio</label>
           <div class="sl-code-input">
             <input id="sl-code" type="text" maxlength="12" placeholder="TLR-XXXXXX" [(ngModel)]="code" (keyup.enter)="accept()">
             <button type="button" class="sl-primary" (click)="accept()" [disabled]="busy || !code.trim()">Aceptar</button>
@@ -169,7 +170,7 @@ export class SupplierLinkSettingsComponent implements OnInit {
       next: (l) => {
         this.busy = false;
         this.code = '';
-        Swal.fire({ icon: 'success', title: 'Enlace activo', text: `Ahora fabricas para ${l.partnerName || 'esa tienda'}. Sus pedidos llegarán a tu tablero.`, timer: 2600, showConfirmButton: false });
+        Swal.fire({ icon: 'success', title: 'Enlace activo', text: `Ahora preparas productos para ${l.partnerName || 'ese negocio'}. Sus pedidos llegarán a tu tablero.`, timer: 2600, showConfirmButton: false });
         this.load();
       },
       error: (e) => { this.busy = false; this.fail(e, 'No se pudo aceptar la invitación.'); },
@@ -180,7 +181,7 @@ export class SupplierLinkSettingsComponent implements OnInit {
     const pending = l.status === 'PENDING';
     const ok = await Swal.fire({
       title: pending ? '¿Anular la invitación?' : '¿Cancelar el enlace?',
-      text: pending ? 'El código dejará de funcionar.' : 'Los pedidos nuevos ya no se le enviarán al taller. Los que están en curso siguen como están.',
+      text: pending ? 'El código dejará de funcionar.' : 'Los pedidos nuevos ya no se le enviarán a ese negocio. Los que están en curso siguen como están.',
       icon: 'warning', showCancelButton: true, confirmButtonText: pending ? 'Anular' : 'Cancelar enlace', cancelButtonText: 'Volver', confirmButtonColor: '#b91c1c',
     });
     if (!ok.isConfirmed) return;
@@ -195,7 +196,7 @@ export class SupplierLinkSettingsComponent implements OnInit {
     this.openLinkId = l.id;
     this.catalog = [];
     this.mappings = [];
-    this.http.get<WorkshopProduct[]>(`${this.base}/${l.id}/catalog`).subscribe({ next: (c) => (this.catalog = c || []), error: (e) => this.fail(e, 'No se pudo cargar el catálogo del taller.') });
+    this.http.get<WorkshopProduct[]>(`${this.base}/${l.id}/catalog`).subscribe({ next: (c) => (this.catalog = c || []), error: (e) => this.fail(e, 'No se pudo cargar el catálogo del negocio enlazado.') });
     this.http.get<StoreMapping[]>(`${this.base}/${l.id}/products`).subscribe({ next: (m) => (this.mappings = m || []), error: (e) => this.fail(e, 'No se pudieron cargar tus productos.') });
   }
 
@@ -217,6 +218,6 @@ export class SupplierLinkSettingsComponent implements OnInit {
 
   private fail(err: any, fallback: string): void {
     const m = err?.error?.message;
-    Swal.fire('Taller enlazado', (Array.isArray(m) ? m[0] : m) || fallback, 'error');
+    Swal.fire('Negocio enlazado', (Array.isArray(m) ? m[0] : m) || fallback, 'error');
   }
 }
