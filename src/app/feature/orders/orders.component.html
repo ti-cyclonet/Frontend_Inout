@@ -180,16 +180,16 @@
       </div>
 
       <div class="detail-body">
-        <!-- Taller enlazado: estado del pedido en el taller (tienda) o tienda que lo pidió (taller) -->
+        <!-- Negocio enlazado: estado del pedido en el negocio que lo prepara, o negocio que lo pidió -->
         <div class="detail-supplier" *ngIf="supplierRefs(selectedOrder).length || $any(selectedOrder).linkedStore">
           <div *ngFor="let s of supplierRefs(selectedOrder)" class="detail-supplier-row" [class.cancelled]="s.status === 'CANCELLED'">
-            <strong>🧵 {{ s.workshopName }}</strong> · pedido {{ s.orderCode }} · {{ supplierStatusText(s) }}
+            <strong>🔗 {{ s.workshopName }}</strong> · pedido {{ s.orderCode }} · {{ supplierStatusText(s) }}
             <small *ngIf="s.status === 'CANCELLED' && s.cancellationReason">Motivo: {{ s.cancellationReason }}</small>
-            <small *ngIf="!s.received && s.status !== 'CANCELLED'">Cuando el taller lo entregue, el stock entra solo y este pedido pasa a Listo.</small>
+            <small *ngIf="!s.received && s.status !== 'CANCELLED'">Cuando {{ s.workshopName || 'el negocio enlazado' }} lo entregue, el stock entra solo y este pedido pasa a Listo.</small>
           </div>
           <div *ngIf="$any(selectedOrder).linkedStore as ls" class="detail-supplier-row">
-            <strong>🏪 Pedido de la tienda enlazada {{ ls.storeName }}</strong> · su pedido {{ ls.orderCode }}
-            <small>Al marcarlo Entregado, la tienda recibe el stock y su pedido pasa a Listo.</small>
+            <strong>🏪 Pedido del negocio enlazado {{ ls.storeName }}</strong> · su pedido {{ ls.orderCode }}
+            <small>Al marcarlo Entregado, ese negocio recibe el stock y su pedido pasa a Listo.</small>
           </div>
         </div>
         <!-- Client & Date Info -->
