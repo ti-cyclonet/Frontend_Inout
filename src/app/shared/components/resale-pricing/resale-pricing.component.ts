@@ -20,6 +20,8 @@ export interface ResaleConfig {
   ingPlannedMonthlyUnits: number;
   /** Solo aplica si blnForResale: visible en el MarketPlace público. */
   blnMarketplaceVisible: boolean;
+  /** Repuesto o insumo que se ofrece a los técnicos de Magenta; sin definir = no se cambia al guardar. */
+  blnMagentaPart?: boolean;
   /** Margen propio del material (sobre el costo); null = el de la categoría o el del período. */
   fltMarginPercent: number | null;
   /** Compuestos: se prepara bajo pedido (se puede pedir sin stock). */
@@ -36,6 +38,7 @@ export function resaleConfigFrom(material?: any): ResaleConfig {
     fltSalePrice: Number(material?.fltSalePrice) || 0,
     ingPlannedMonthlyUnits: Number(material?.ingPlannedMonthlyUnits) || 0,
     blnMarketplaceVisible: material ? material.blnMarketplaceVisible !== false : true,
+    blnMagentaPart: material?.blnMagentaPart,
     fltMarginPercent: material?.fltMarginPercent !== null && material?.fltMarginPercent !== undefined && material?.fltMarginPercent !== '' ? Number(material.fltMarginPercent) : null,
     blnMadeToOrder: !!material?.blnMadeToOrder,
     intProductionLeadMinutes: material?.intProductionLeadMinutes ?? null,
@@ -61,6 +64,7 @@ export function resaleConfigPayload(config: ResaleConfig, opts: { madeToOrder?: 
     fltSalePrice: Number(config.fltSalePrice) || 0,
     ingPlannedMonthlyUnits: Math.max(0, Math.floor(Number(config.ingPlannedMonthlyUnits) || 0)),
     blnMarketplaceVisible: config.blnMarketplaceVisible !== false,
+    ...(typeof config.blnMagentaPart === 'boolean' ? { blnMagentaPart: config.blnMagentaPart } : {}),
     fltMarginPercent: config.fltMarginPercent ?? null,
   };
 }
@@ -106,11 +110,14 @@ export class ResalePricingComponent implements OnInit {
   marginPercent = 0;
   loadingPricing = false;
   pricingError = false;
+  /** El negocio vende a técnicos de Magenta: deja marcar el artículo. */
+  sellsToMagenta = false;
 
   constructor(private http: HttpClient) {}
 
   ngOnInit(): void {
     this.loadPricingData();
+    this.http.get<{ enabled: boolean }>(`${environment.apiUrl}/magenta-sales`).subscribe({ next: (m) => (this.sellsToMagenta = !!m?.enabled), error: () => {} });
   }
 
   /** Mismos parámetros del período activo que usa el precio de productos. */
