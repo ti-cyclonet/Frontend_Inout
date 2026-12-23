@@ -24,7 +24,7 @@
           </div>
           <div class="kanban-cards">
             <div class="kanban-card" *ngFor="let order of getOrdersByStatus(status)" (click)="selectOrder(order)">
-              <div class="card-code">{{ order.orderCode }}</div>
+              <div class="card-code">{{ order.orderCode }}<span class="card-magenta" *ngIf="$any(order).source === 'MAGENTA'" title="Pedido de un técnico desde Magenta">Magenta</span></div>
               <div class="card-customer">{{ order.customerName || 'Sin cliente' }}<span class="card-fulfillment" *ngIf="order.fulfillment" [title]="order.fulfillment === 'DINE_IN' ? 'Come en el local (reserva de mesa)' : order.fulfillment === 'PICKUP' ? 'Recoge en la tienda' : 'A domicilio' + (order.deliveryZone ? ' · ' + order.deliveryZone : '')">{{ order.fulfillment === 'PICKUP' ? '🏪' : '🛵' }}</span><span class="card-fulfillment" *ngIf="hasGiftCards(order)" title="Incluye bonos de regalo">🎁</span></div>
               <div class="card-total">{{ formatCurrency(order.total) }}</div>
               <div class="card-credit" *ngIf="order.requestedPaymentType === 'CREDITO' && !order.paymentType">💳 Pide crédito</div>
@@ -173,7 +173,7 @@
     <div class="order-detail-modal" (click)="$event.stopPropagation()">
       <div class="detail-header" [style.border-left-color]="getStatusColor(selectedOrder.status)">
         <div class="detail-header-info">
-          <h3 class="detail-code">{{ selectedOrder.orderCode }}</h3>
+          <h3 class="detail-code">{{ selectedOrder.orderCode }}<span class="card-magenta" *ngIf="$any(selectedOrder).source === 'MAGENTA'" title="Pedido de un técnico desde Magenta">Magenta</span></h3>
           <span class="status-badge" [style.background]="getStatusColor(selectedOrder.status)">{{ getStatusLabel(selectedOrder.status) }}</span>
         </div>
         <button class="detail-close" (click)="closeOrderDetail()" type="button">✕</button>

@@ -64,11 +64,15 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
   /** Valores sugeridos como texto ("20000, 50000, 100000"). */
   giftPresetsText = '';
   savingGiftCards = false;
-  open: 'store' | 'delivery' | 'gifts' | 'payments' | 'scheduling' | 'thanks' | null = null;
+  /** «Vender a técnicos de Magenta» (magenta-sales). Null = cargando o sin permiso: no se muestra. */
+  magenta: { enabled: boolean; city: string } | null = null;
+  savingMagenta = false;
+  open: 'store' | 'delivery' | 'gifts' | 'payments' | 'scheduling' | 'thanks' | 'magenta' | null = null;
   days = DAYS;
   splitPlanLabel = splitPlanLabel;
 
   private base = `${environment.apiUrl}/marketplace-config`;
+  private magentaUrl = `${environment.apiUrl}/magenta-sales`;
 
   constructor(private http: HttpClient) {}
 
@@ -86,6 +90,7 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
       next: (d) => (this.delivery = { ...DEFAULT_DELIVERY_OPTIONS, ...d, zones: (d?.zones || []).map((z) => ({ ...z })) }),
       error: () => (this.delivery = { ...DEFAULT_DELIVERY_OPTIONS, zones: [] }),
     });
+    this.http.get<{ enabled: boolean; city: string }>(this.magentaUrl).subscribe({ next: (m) => (this.magenta = m), error: () => (this.magenta = null) });
     this.http.get<any>(`${this.base}/${this.tenantId}/payment-options`).subscribe({ next: (p) => (this.payments = p), error: () => {} });
     this.http.get<any>(`${this.base}/${this.tenantId}/scheduling`).subscribe({ next: (s) => (this.scheduling = s), error: () => {} });
     this.http.get<ThanksMessages>(`${this.base}/${this.tenantId}/thanks-messages`).subscribe({
@@ -94,7 +99,7 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
     });
   }
 
-  toggle(section: 'store' | 'delivery' | 'gifts' | 'payments' | 'scheduling' | 'thanks'): void {
+  toggle(section: 'store' | 'delivery' | 'gifts' | 'payments' | 'scheduling' | 'thanks' | 'magenta'): void {
     this.open = this.open === section ? null : section;
     if (this.open === 'thanks') loadThanksFonts();
   }
@@ -143,6 +148,32 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
       },
       error: (err) => {
         this.savingStoreInfo = false;
+        Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: err?.error?.message || 'Intenta de nuevo.' });
+      },
+    });
+  }
+
+  get magentaSummary(): string {
+    return this.magenta?.enabled ? `Activo · ${this.magenta.city}` : 'Apagado';
+  }
+
+  saveMagenta(): void {
+    const m = this.magenta;
+    if (!m) return;
+    this.savingMagenta = true;
+    this.http.patch<{ enabled: boolean; city: string }>(this.magentaUrl, { enabled: !!m.enabled, city: m.city }).subscribe({
+      next: (saved) => {
+        this.magenta = saved;
+        this.savingMagenta = false;
+        Swal.fire({
+          icon: 'success',
+          title: saved.enabled ? 'Ya vendes a técnicos de Magenta' : 'Dejaste de vender a técnicos de Magenta',
+          text: saved.enabled ? 'Sus pedidos llegan a Pedidos con la marca «Magenta».' : 'Los pedidos que ya recibiste siguen igual.',
+          timer: 2600, showConfirmButton: false,
+        });
+      },
+      error: (err) => {
+        this.savingMagenta = false;
         Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: err?.error?.message || 'Intenta de nuevo.' });
       },
     });
