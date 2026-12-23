@@ -7,6 +7,7 @@
  * La VERSIÓN de cada documento se envía y se guarda con cada aceptación
  * (Authoriza.user_consents y orders.consents): si cambia el texto, cambia la
  * versión, para poder probar qué versión aceptó cada titular.
+ * Cámbiela también en STORE_LEGAL_VERSIONS de Backend_Inout (pedidos desde Magenta).
  */
 
 export const LEGAL_VERSIONS = {

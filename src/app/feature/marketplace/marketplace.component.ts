@@ -525,6 +525,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
 
   /** Documento legal abierto en el visor (términos / tratamiento de datos). */
   legalDoc: LegalDocument | null = null;
+  /** Documento pedido en la URL; se abre cuando ya se sabe el nombre del negocio. */
+  private requestedLegal: LegalDocKey | null = null;
   /** Catálogo de Authoriza (document_types) para persona natural. */
   readonly documentTypes = [
     { value: 'CC', label: 'Cédula de ciudadanía' },
@@ -673,6 +675,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
     this.route.queryParams.subscribe(queryParams => {
       this.isAdminMode = queryParams['admin'] === 'true';
       // ?vista=menu-chalk: vista previa de un diseño sin guardarlo
+      // ?legal=terms | habeasData: abre el documento de la tienda (lo enlaza Magenta antes de comprar)
+      this.requestedLegal = queryParams['legal'] === 'terms' || queryParams['legal'] === 'habeasData' ? queryParams['legal'] : null;
       this.previewMode = isMenuMode(queryParams['vista']) || GRID_THEMES.some((t) => t.value === queryParams['vista']) ? queryParams['vista'] : null;
       this.previewPalette = /^[a-z]{2,20}$/.test(queryParams['color'] || '') ? queryParams['color'] : null;
       if (this.isAdminMode) {
@@ -1137,6 +1141,10 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       const storeName = storeNameResponse?.name || this.businessName || configResponse?.slug;
       this.storeName = storeName || '';
       if (storeName) this.titleService.setTitle(storeName);
+      if (this.requestedLegal) {
+        this.openLegal(this.requestedLegal);
+        this.requestedLegal = null;
+      }
 
       this.customizeMarketplaceBySector(businessSector);
       // Modo menú guardado en una tienda que no es restaurante: se ve en tarjetas.
