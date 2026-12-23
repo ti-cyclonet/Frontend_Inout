@@ -70,6 +70,8 @@
 .kanban-card { background: white; border-radius: 8px; padding: 0.65rem 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; transition: transform 0.1s; }
 .kanban-card:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
 .card-code { font-size: 0.7rem; font-weight: 600; color: #0066CC; }
+/* Pedido hecho por un técnico desde Magenta */
+.card-magenta { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #fce7f3; color: #9d174d; font-size: 0.65rem; font-weight: 700; vertical-align: middle; }
 .card-customer { font-size: 0.75rem; color: #374151; margin-top: 0.2rem; }
 .card-total { font-size: 0.8rem; font-weight: 700; color: #1f2937; margin-top: 0.3rem; }
 .card-actions { margin-top: 0.4rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
