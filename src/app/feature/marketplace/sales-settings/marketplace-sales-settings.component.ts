@@ -21,6 +21,13 @@ interface StoreInfo {
   welcomeMessage: string;
 }
 
+/** «Vender a técnicos de Magenta» (magenta-sales). `offered`: aplica al tipo de negocio; `articles`: los marcados que salen. */
+interface MagentaSettings { offered: boolean; enabled: boolean; city: string; articles: number }
+
+interface MagentaItem {
+  itemType: string; itemId: string; name: string; brand: string | null; price: number; available: number; madeToOrder: boolean; marked: boolean;
+}
+
 /** Igual que WELCOME_MAX_LENGTH del backend (store-info.ts). */
 const WELCOME_MAX_LENGTH = 300;
 
@@ -64,8 +71,14 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
   /** Valores sugeridos como texto ("20000, 50000, 100000"). */
   giftPresetsText = '';
   savingGiftCards = false;
-  /** «Vender a técnicos de Magenta» (magenta-sales). Null = cargando o sin permiso: no se muestra. */
-  magenta: { enabled: boolean; city: string } | null = null;
+  /** Null = cargando, sin permiso o no aplica al tipo de negocio: no se muestra. */
+  magenta: MagentaSettings | null = null;
+  /** Artículos que se pueden ofrecer a los técnicos. Null = sin cargar. */
+  magentaItems: MagentaItem[] | null = null;
+  magentaItemsFailed = false;
+  magentaSearch = '';
+  /** Los que ya estaban marcados, para enviar solo los cambios. */
+  private magentaMarked = new Set<string>();
   savingMagenta = false;
   open: 'store' | 'delivery' | 'gifts' | 'payments' | 'scheduling' | 'thanks' | 'magenta' | null = null;
   days = DAYS;
@@ -90,7 +103,7 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
       next: (d) => (this.delivery = { ...DEFAULT_DELIVERY_OPTIONS, ...d, zones: (d?.zones || []).map((z) => ({ ...z })) }),
       error: () => (this.delivery = { ...DEFAULT_DELIVERY_OPTIONS, zones: [] }),
     });
-    this.http.get<{ enabled: boolean; city: string }>(this.magentaUrl).subscribe({ next: (m) => (this.magenta = m), error: () => (this.magenta = null) });
+    this.http.get<MagentaSettings>(this.magentaUrl).subscribe({ next: (m) => (this.magenta = m?.offered ? m : null), error: () => (this.magenta = null) });
     this.http.get<any>(`${this.base}/${this.tenantId}/payment-options`).subscribe({ next: (p) => (this.payments = p), error: () => {} });
     this.http.get<any>(`${this.base}/${this.tenantId}/scheduling`).subscribe({ next: (s) => (this.scheduling = s), error: () => {} });
     this.http.get<ThanksMessages>(`${this.base}/${this.tenantId}/thanks-messages`).subscribe({
@@ -102,6 +115,7 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
   toggle(section: 'store' | 'delivery' | 'gifts' | 'payments' | 'scheduling' | 'thanks' | 'magenta'): void {
     this.open = this.open === section ? null : section;
     if (this.open === 'thanks') loadThanksFonts();
+    if (this.open === 'magenta' && !this.magentaItems) this.loadMagentaItems();
   }
 
   /** Dígitos del WhatsApp sin indicativo (+57). */
@@ -154,22 +168,58 @@ export class MarketplaceSalesSettingsComponent implements OnChanges {
   }
 
   get magentaSummary(): string {
-    return this.magenta?.enabled ? `Activo · ${this.magenta.city}` : 'Apagado';
+    const m = this.magenta;
+    if (!m?.enabled) return 'Apagado';
+    return `Activo · ${m.city} · ${m.articles === 1 ? '1 artículo' : `${m.articles || 'sin'} artículos`}`;
   }
+
+  loadMagentaItems(): void {
+    this.magentaItemsFailed = false;
+    this.http.get<MagentaItem[]>(`${this.magentaUrl}/items`).subscribe({
+      next: (items) => {
+        this.magentaItems = items;
+        this.magentaMarked = new Set(items.filter((i) => i.marked).map((i) => i.itemId));
+      },
+      error: () => (this.magentaItemsFailed = true),
+    });
+  }
+
+  /** Los que coinciden con lo que escribió, sin distinguir tildes. */
+  get magentaShown(): MagentaItem[] {
+    const plain = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const words = plain(this.magentaSearch).split(/\s+/).filter(Boolean);
+    return (this.magentaItems || []).filter((i) => words.every((w) => plain(`${i.name} ${i.brand || ''}`).includes(w)));
+  }
+
+  get magentaCount(): number {
+    return (this.magentaItems || []).filter((i) => i.marked).length;
+  }
+
+  /** Marca o desmarca todos los que se ven en la lista. */
+  markShown(marked: boolean): void {
+    this.magentaShown.forEach((i) => (i.marked = marked));
+  }
+
+  trackItem = (_: number, i: MagentaItem) => i.itemId;
 
   saveMagenta(): void {
     const m = this.magenta;
     if (!m) return;
     this.savingMagenta = true;
-    this.http.patch<{ enabled: boolean; city: string }>(this.magentaUrl, { enabled: !!m.enabled, city: m.city }).subscribe({
+    const items = (this.magentaItems || []).filter((i) => i.marked !== this.magentaMarked.has(i.itemId))
+      .map(({ itemType, itemId, marked }) => ({ itemType, itemId, marked }));
+    this.http.patch<MagentaSettings>(this.magentaUrl, { enabled: !!m.enabled, city: m.city, items }).subscribe({
       next: (saved) => {
         this.magenta = saved;
+        this.magentaMarked = new Set((this.magentaItems || []).filter((i) => i.marked).map((i) => i.itemId));
         this.savingMagenta = false;
         Swal.fire({
-          icon: 'success',
-          title: saved.enabled ? 'Ya vendes a técnicos de Magenta' : 'Dejaste de vender a técnicos de Magenta',
-          text: saved.enabled ? 'Sus pedidos llegan a Pedidos con la marca «Magenta».' : 'Los pedidos que ya recibiste siguen igual.',
-          timer: 2600, showConfirmButton: false,
+          ...(!saved.enabled
+            ? { icon: 'success' as const, title: 'Vender a técnicos está apagado', text: 'Los pedidos que ya recibiste siguen igual.' }
+            : saved.articles
+              ? { icon: 'success' as const, title: 'Ya vendes a técnicos de Magenta', text: 'Sus pedidos llegan a Pedidos con la marca «Magenta».' }
+              : { icon: 'info' as const, title: 'Falta marcar artículos', text: 'Quedó activo, pero los técnicos no verán nada hasta que marques al menos un repuesto o insumo.' }),
+          ...(saved.enabled && !saved.articles ? {} : { timer: 2600, showConfirmButton: false }),
         });
       },
       error: (err) => {

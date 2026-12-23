@@ -301,15 +301,45 @@
   </button>
 
   <div class="ss-body" *ngIf="open === 'magenta'">
-    <p class="ss-help">Magenta es la app de CycloNet para técnicos de mantenimiento. Al activarlo, los técnicos encuentran tus artículos al buscar un repuesto y te hacen el pedido desde allí.</p>
+    <p class="ss-help">Magenta es la app de CycloNet para técnicos de mantenimiento. Los técnicos encuentran los repuestos e insumos que marques aquí y te hacen el pedido desde allí.</p>
     <label class="ss-check">
       <input type="checkbox" [(ngModel)]="m.enabled">
-      <span><strong>Mostrar mis artículos a los técnicos</strong> <app-info-tip>Salen los mismos artículos y precios de tu tienda en línea que tengan existencias o se hagan bajo pedido. Nunca se muestran tus costos.</app-info-tip></span>
+      <span><strong>Vender a los técnicos</strong> <app-info-tip>Solo ven los artículos que marques, al precio de tu tienda en línea y si tienen existencias o se hacen bajo pedido. Nunca ven tus costos.</app-info-tip></span>
     </label>
     <div class="ss-sub">
       <label for="ss-magenta-city">Ciudad de tu negocio <app-info-tip>Los técnicos de tu ciudad ven primero tus artículos.</app-info-tip></label>
       <input id="ss-magenta-city" type="text" maxlength="80" autocomplete="address-level2" placeholder="Cartagena" [(ngModel)]="m.city" style="max-width: 280px">
     </div>
+
+    <div class="ss-parts" *ngIf="m.enabled">
+      <div class="ss-parts-head">
+        <strong id="ss-parts-title">Repuestos e insumos que ofreces</strong>
+        <small *ngIf="magentaItems?.length">{{ magentaCount }} de {{ magentaItems!.length }} marcados</small>
+      </div>
+      <p class="ss-help" *ngIf="!magentaItems && !magentaItemsFailed">Cargando tus artículos…</p>
+      <p class="ss-help" *ngIf="magentaItemsFailed">No se pudieron cargar tus artículos. <button type="button" class="ss-link" (click)="loadMagentaItems()">Intentar de nuevo</button></p>
+      <p class="ss-help" *ngIf="magentaItems && !magentaItems.length">Aún no hay artículos para ofrecer. Deben tener precio y estar visibles en tu tienda en línea.</p>
+      <ng-container *ngIf="magentaItems?.length">
+        <input type="search" class="ss-parts-search" placeholder="Buscar en tus artículos" aria-label="Buscar en tus artículos" [(ngModel)]="magentaSearch">
+        <ng-container *ngIf="magentaShown as shown">
+          <div class="ss-parts-all" *ngIf="shown.length">
+            <button type="button" class="ss-link" (click)="markShown(true)">Marcar {{ magentaSearch.trim() ? 'estos ' + shown.length : 'todos' }}</button>
+            <button type="button" class="ss-link" (click)="markShown(false)">Quitar {{ magentaSearch.trim() ? 'estos ' + shown.length : 'todos' }}</button>
+          </div>
+          <ul class="ss-parts-list" aria-labelledby="ss-parts-title" *ngIf="shown.length">
+            <li *ngFor="let i of shown; trackBy: trackItem">
+              <label>
+                <input type="checkbox" [(ngModel)]="i.marked">
+                <span>{{ i.name }}<small>{{ i.brand ? i.brand + ' · ' : '' }}{{ i.available > 0 ? 'Hay ' + i.available : i.madeToOrder ? 'Bajo pedido' : 'Agotado' }}</small></span>
+                <b>${{ i.price.toLocaleString('es-CO') }}</b>
+              </label>
+            </li>
+          </ul>
+          <p class="ss-help" *ngIf="!shown.length">Ningún artículo coincide con «{{ magentaSearch.trim() }}».</p>
+        </ng-container>
+      </ng-container>
+    </div>
+
     <p class="ss-help">El técnico te paga a ti, con tus formas de pago y de entrega, y acepta los términos de tu tienda. Antes de comprar ve el nombre, el NIT y el teléfono de tu negocio. Ni InOut ni Magenta cobran por estas ventas.</p>
     <button type="button" class="ss-save" [disabled]="savingMagenta || (m.enabled && !m.city.trim())" (click)="saveMagenta()">{{ savingMagenta ? 'Guardando…' : 'Guardar' }}</button>
   </div>

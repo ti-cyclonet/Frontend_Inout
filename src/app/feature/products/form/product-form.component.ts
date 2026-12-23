@@ -155,6 +155,7 @@ export class ProductFormComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.loadMagentaSales();
     this.initForm();
     this.loadCategories();
     this.loadAvailableMaterials();
@@ -172,6 +173,13 @@ export class ProductFormComponent implements OnInit {
     });
   }
 
+  /** El negocio vende a técnicos de Magenta: deja marcar el producto. */
+  sellsToMagenta = false;
+
+  private loadMagentaSales(): void {
+    this.http.get<{ enabled: boolean }>(`${environment.apiUrl}/magenta-sales`).subscribe({ next: (m) => (this.sellsToMagenta = !!m?.enabled), error: () => {} });
+  }
+
   initForm(): void {
     this.productForm = this.fb.group({
       strName: ['', Validators.required],
@@ -184,6 +192,8 @@ export class ProductFormComponent implements OnInit {
       strLocation: ['', Validators.required],
       categoryId: [null, Validators.required],
       marketplaceVisible: [true],
+      // Repuesto o insumo que se ofrece a los técnicos de Magenta
+      magentaPart: [false],
       // Video del producto: enlace de YouTube, Vimeo, TikTok o Instagram
       videoUrl: [''],
       // Fabricación bajo pedido: se puede pedir sin stock
@@ -231,6 +241,7 @@ export class ProductFormComponent implements OnInit {
       strLocation: this.productData.strLocation,
       categoryId: this.productData.intCategoryId,
       marketplaceVisible: this.productData.blnMarketplaceVisible !== false,
+      magentaPart: !!this.productData.blnMagentaPart,
       videoUrl: this.productData.strVideoUrl || '',
       madeToOrder: !!this.productData.blnMadeToOrder,
       productionLeadMinutes: this.productData.intProductionLeadMinutes
@@ -844,6 +855,8 @@ export class ProductFormComponent implements OnInit {
       images: this.productImages,
       categoryId: +formData.categoryId,
       blnMarketplaceVisible: formData.marketplaceVisible !== false,
+      // Solo si se pudo ver la casilla: así no se borra la marca
+      ...(this.sellsToMagenta ? { blnMagentaPart: !!formData.magentaPart } : {}),
       strVideoUrl: videoUrlPayload(formData.videoUrl),
       blnMadeToOrder: !!formData.madeToOrder,
       jsonChoiceGroups: this.choiceGroups.map((g) => ({ block: g.block, min: Number(g.min), max: Number(g.max) })),

@@ -136,6 +136,13 @@
                   Incluir en el catálogo del MarketPlace
                 </label>
               </div>
+              <div class="form-check" *ngIf="sellsToMagenta && productForm.value.marketplaceVisible">
+                <input type="checkbox" id="magentaPart" class="form-check-input" formControlName="magentaPart">
+                <label class="form-check-label" for="magentaPart">
+                  Ofrecer a los técnicos de Magenta
+                  <app-info-tip>Márcalo si es un repuesto o insumo que un técnico de mantenimiento pueda necesitar.</app-info-tip>
+                </label>
+              </div>
               <div class="form-check">
                 <input type="checkbox" id="madeToOrder" class="form-check-input" formControlName="madeToOrder">
                 <label class="form-check-label" for="madeToOrder">

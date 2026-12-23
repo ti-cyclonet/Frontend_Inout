@@ -127,5 +127,13 @@
         Mostrar en el catálogo del MarketPlace
       </label>
     </div>
+    <div class="form-check" *ngIf="sellsToMagenta && config.blnMarketplaceVisible">
+      <input class="form-check-input" type="checkbox" id="resaleMagentaPart"
+             [(ngModel)]="config.blnMagentaPart" [ngModelOptions]="{standalone: true}">
+      <label class="form-check-label" for="resaleMagentaPart">
+        Ofrecer a los técnicos de Magenta
+        <app-info-tip>Márcalo si es un repuesto o insumo que un técnico de mantenimiento pueda necesitar.</app-info-tip>
+      </label>
+    </div>
   </div>
 </div>
