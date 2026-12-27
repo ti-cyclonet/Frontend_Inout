@@ -66,6 +66,7 @@
             <div class="session-menu" *ngIf="clientLoggedIn && sessionMenuOpen">
               <strong>{{ clientDisplayName }}</strong>
               <small>{{ clientEmail }}</small>
+              <a href="javascript:void(0)" class="menu-link" (click)="openMyOrders()">Mis pedidos</a>
               <small class="menu-credit" *ngIf="clientCredit?.eligibility?.approvedLimit > 0">
                 Crédito disponible: <strong>{{ formatCurrency(clientCredit.eligibility.available) }}</strong>
               </small>
@@ -884,6 +885,8 @@
 <!-- Regala un bono -->
 <app-credit-statement *ngIf="showCreditStatement && clientToken" [baseUrl]="baseUrl" [token]="clientToken"
   [storeName]="storeName || businessName" (close)="showCreditStatement = false"></app-credit-statement>
+<app-my-orders *ngIf="showMyOrders && clientToken" [baseUrl]="baseUrl" [token]="clientToken" [storeId]="marketplaceSlug || tenantId"
+  [storeName]="storeName || businessName" (close)="showMyOrders = false"></app-my-orders>
 <app-gift-card-buy *ngIf="showGiftBuy && giftCardOptions" [options]="giftCardOptions" [storeName]="storeName || businessName"
   [defaultSender]="clientLoggedIn ? clientDisplayName : ''" (add)="addGiftCardToCart($event)" (close)="showGiftBuy = false"></app-gift-card-buy>
 
@@ -932,6 +935,8 @@
         <span>Sigue tu pedido y sube comprobantes cuando quieras:</span>
         <a [href]="trackingUrl" target="_blank" rel="noopener">Ver seguimiento</a>
         <button type="button" class="btn-copy-link" (click)="copyTrackingUrl()">Copiar enlace</button>
+        <small *ngIf="clientLoggedIn">También lo encuentras en tu cuenta, en «Mis pedidos».</small>
+        <small *ngIf="!clientLoggedIn">Guarda el enlace para volver a tu pedido{{ orderSuccess.order?.customerEmail ? '; también te lo enviamos al correo' : '' }}.</small>
       </div>
       <button class="btn-checkout-primary" (click)="closeCheckout()">Cerrar</button>
     </div>

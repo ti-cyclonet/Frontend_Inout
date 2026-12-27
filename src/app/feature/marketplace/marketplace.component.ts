@@ -20,6 +20,7 @@ import { PAYMENT_PLAN_LABELS, formatScheduleRange, planLabel } from './order-tra
 import { formatCop } from '../../shared/utils/currency.util';
 import { DeliveryOptions, OTHER_ZONE } from './delivery-options';
 import { GiftCardBuyComponent } from './gift-cards/gift-card-buy.component';
+import { MyOrdersComponent } from './my-orders/my-orders.component';
 import { CreditStatementComponent } from './credit-statement/credit-statement.component';
 import {
   GIFT_CARD_ITEM_TYPE, GIFT_CARD_PRODUCT_ID, GiftCardDraft, GiftCardOptions, GiftCardView,
@@ -206,7 +207,7 @@ interface MarketStats {
 @Component({
   selector: 'app-marketplace',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, CreditStatementComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent, CollectionsSettingsComponent],
+  imports: [CommonModule, RouterLink, FormsModule, PaymentVoucherUploadComponent, PayOnlineButtonComponent, MarketplaceSalesSettingsComponent, MenuBoardComponent, MenuExtrasSettingsComponent, GiftCardBuyComponent, CreditStatementComponent, MyOrdersComponent, MarketHomeComponent, DineInPickerComponent, TableBookingComponent, ProductReviewsComponent, ReviewsAdminComponent, OrderCustomSettingsComponent, CollectionsSettingsComponent],
   templateUrl: './marketplace.component.html',
   styleUrls: ['./marketplace.component.css', './marketplace-store.css', './marketplace-checkout.css', './marketplace-themes.css']
 })
@@ -496,6 +497,8 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
   clientProfile: any = null;
   /** Menú de la sesión junto al carrito. */
   sessionMenuOpen = false;
+  /** «Mis pedidos» de la cuenta del cliente (menú de su sesión). */
+  showMyOrders = false;
   /** Modal "Mi estado de cuenta" (crédito del cliente en la tienda). */
   showCreditStatement = false;
   /** Crédito del cliente con sesión en esta tienda (cupo, disponible, trámite). */
@@ -2809,6 +2812,11 @@ export class MarketplaceComponent implements OnInit, OnDestroy {
       // Condiciones de la prenda: las vuelve a validar el servidor con la configuración de la tienda
       ...(item.custom ? { custom: item.custom } : {}),
     }));
+  }
+
+  openMyOrders(): void {
+    this.sessionMenuOpen = false;
+    this.showMyOrders = true;
   }
 
   /** Enlace de seguimiento del pedido recién creado. */
