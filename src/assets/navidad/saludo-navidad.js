@@ -3,9 +3,10 @@
  *
  * El mismo archivo va en todas las apps web y landings, junto a su imagen
  * (saludo-navidad.webp). No depende de nada y se apaga solo por fecha:
- * - Se muestra del 1 de diciembre al 6 de enero (hora de Colombia), cada año.
+ * - Se muestra del 1 de diciembre de 2026 al 6 de enero de 2027 (hora de Colombia).
  * - Una vez al día por navegador, en la pantalla con la que se abre la app.
- * - Para verla en cualquier fecha: agregar ?navidad=ver a la dirección.
+ * - Para verla de nuevo el mismo día: agregar ?navidad=ver a la dirección.
+ *   Después de la fecha final no se muestra de ninguna forma.
  */
 (function () {
   'use strict';
@@ -17,9 +18,9 @@
 
   // aaaa-mm-dd en Colombia (UTC-5, sin horario de verano)
   var hoy = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
-  var mesDia = hoy.slice(5);
+  if (hoy > '2027-01-06') return;
   if (!forzar) {
-    if (mesDia > '01-06' && mesDia < '12-01') return;
+    if (hoy < '2026-12-01') return;
     if (window.top !== window.self) return; // incrustada en el sitio de otro
     // No interrumpir a quien viene de un correo o de la pasarela de pago
     if (/reset-password|restablecer|verificar|pago/i.test(location.pathname)) return;
