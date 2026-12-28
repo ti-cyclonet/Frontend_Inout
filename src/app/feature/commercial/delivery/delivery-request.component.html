@@ -66,6 +66,7 @@
             </svg>
             {{ unreadCountFor(req) }}
           </span>
+          <span class="request-questions" *ngIf="req.pendingQuestions && !getBadge(req).closed">{{ req.pendingQuestions }} por responder</span>
           <span class="request-proposals">{{ proposalCount(req) }} oferta(s)</span>
           <!-- Badge redondo de novedad: color por estado; punto pulsante si hay
                algo que atender; estilo apagado cuando ya está cerrada. -->
@@ -282,6 +283,25 @@
       </div>
 
       <hr />
+
+      <ng-container *ngIf="questions.length">
+        <h6 class="offers-title">Preguntas de domiciliarios ({{ questions.length }})</h6>
+        <div class="question-card" *ngFor="let q of questions">
+          <div class="question-asker" *ngIf="q.askerName">{{ q.askerName }}</div>
+          <div class="question-text">{{ q.question }}</div>
+          <div class="question-answer" *ngIf="q.answer">↳ {{ q.answer }}</div>
+          <ng-container *ngIf="!q.answer && canManageProposals()">
+            <textarea rows="2" maxlength="500" placeholder="Escribe tu respuesta"
+                      [attr.aria-label]="'Respuesta a: ' + q.question"
+                      [(ngModel)]="questionDrafts[q.id]"></textarea>
+            <button class="btn-accept" type="button" (click)="answerQuestion(q)"
+                    [disabled]="!!answeringId || !questionDrafts[q.id]?.trim()">
+              {{ answeringId === q.id ? 'Enviando…' : 'Responder a todos' }}
+            </button>
+            <div class="question-hint">La verán todos los domiciliarios y no se puede editar.</div>
+          </ng-container>
+        </div>
+      </ng-container>
 
       <h6 class="offers-title">Ofertas recibidas ({{ selectedRequest.proposals.length }})</h6>
 

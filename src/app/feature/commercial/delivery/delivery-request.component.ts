@@ -14,6 +14,7 @@ import {
   ShotraRequest,
   ShotraRequestDetail,
   ShotraProposal,
+  ShotraQuestion,
   ShotraContract,
   ShotraPaymentMethod,
   ShotraMessage,
@@ -97,6 +98,10 @@ export class DeliveryRequestComponent implements OnDestroy {
 
   // Detalle abierto (con propuestas)
   selectedRequest: ShotraRequestDetail | null = null;
+  /** Preguntas de los domiciliarios sobre la solicitud abierta, y lo que se va escribiendo. */
+  questions: ShotraQuestion[] = [];
+  questionDrafts: Record<string, string | undefined> = {};
+  answeringId: string | null = null;
   loadingDetail = false;
 
   // Vista ampliada de una foto de oferta
@@ -434,6 +439,7 @@ export class DeliveryRequestComponent implements OnDestroy {
   notificationIcon(type: string): string {
     const icons: Record<string, string> = {
       NEW_PROPOSAL: 'send',
+      NEW_QUESTION: 'question-circle',
       PROPOSAL_ACCEPTED: 'check-circle',
       PROPOSAL_REJECTED: 'x-circle',
       CONTRACT_SIGNED: 'pen',
@@ -1034,10 +1040,12 @@ export class DeliveryRequestComponent implements OnDestroy {
     this.showConfirmForm = false;
     this.closeChat();
     this.chatMessages = [];
+    this.questions = [];
     this.shotra.getRequest(req.id).subscribe({
       next: (detail) => {
         this.selectedRequest = detail;
         this.loadingDetail = false;
+        this.loadQuestions(detail.id);
         // Si ya hay contrato (oferta aceptada), traer su detalle para el cierre.
         if (detail.contract?.id) {
           this.loadContract(detail.contract.id);
@@ -1046,6 +1054,31 @@ export class DeliveryRequestComponent implements OnDestroy {
       error: (err) => {
         this.loadingDetail = false;
         Swal.fire('Error', this.readError(err, 'No se pudo abrir la solicitud.'), 'error');
+      },
+    });
+  }
+
+  private loadQuestions(requestId: string): void {
+    this.shotra.getQuestions(requestId).subscribe((list) => {
+      if (this.selectedRequest?.id === requestId) this.questions = list;
+    });
+  }
+
+  answerQuestion(q: ShotraQuestion): void {
+    const requestId = this.selectedRequest?.id;
+    const answer = this.questionDrafts[q.id]?.trim();
+    if (!requestId || !answer || this.answeringId) return;
+    this.answeringId = q.id;
+    this.shotra.answerQuestion(requestId, q.id, answer).subscribe({
+      next: (list) => {
+        this.answeringId = null;
+        delete this.questionDrafts[q.id];
+        if (this.selectedRequest?.id === requestId) this.questions = list;
+        this.refreshRequestsSilently();
+      },
+      error: (err) => {
+        this.answeringId = null;
+        Swal.fire('Error', this.readError(err, 'No se pudo enviar la respuesta.'), 'error');
       },
     });
   }
