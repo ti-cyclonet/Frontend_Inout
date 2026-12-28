@@ -356,3 +356,6 @@
 .forgot-actions { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: .8rem; flex-wrap: wrap; }
 .forgot-cancel { background: none; border: 0; color: rgb(0, 10, 102); font-weight: 500; padding: .4rem .6rem; }
 .forgot-cancel:hover { text-decoration: underline; }
+
+/* Aviso: la cuenta es de cliente y solo entra por la tienda */
+.customer-only { margin: 0 .5rem .75rem; padding: .75rem 1rem; border: 1px solid #f0b37e; border-radius: 12px; background: #fff4e8; color: #7a3a00; font-size: .95rem; text-align: center; }

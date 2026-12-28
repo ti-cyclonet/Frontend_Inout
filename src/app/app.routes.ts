@@ -33,6 +33,7 @@ import { InventoryComponent } from './feature/inventory/inventory.component';
 import { PartnersComponent } from './feature/partners/partners.component';
 import { KitchenComponent } from './feature/kitchen/kitchen.component';
 import { kitchenHomeGuard } from './shared/guards/kitchen-home.guard';
+import { customerStoreGuard } from './shared/guards/customer-store.guard';
 import { DiningComponent } from './feature/dining/dining.component';
 import { ReservationPageComponent } from './feature/marketplace/dining/reservation-page.component';
 
@@ -44,10 +45,10 @@ export const routes: Routes = [
     { path: 'reset-password', component: ResetPasswordComponent },
     { path: ROOT_REGISTER, component: RegisterComponent },
     // InOut en sitio: estado e instalación de la licencia (bloqueo total sin ella)
-    { path: 'licencia', component: OnpremLicenseComponent, canActivate: [AuthGuard] },
-    { path: 'module-selector', component: ModuleSelectorComponent, canActivate: [AuthGuard, kitchenHomeGuard] },
+    { path: 'licencia', component: OnpremLicenseComponent, canActivate: [AuthGuard, customerStoreGuard] },
+    { path: 'module-selector', component: ModuleSelectorComponent, canActivate: [AuthGuard, customerStoreGuard, kitchenHomeGuard] },
     // Pantalla de preparación (cocina): a pantalla completa, sin el menú de la app
-    { path: 'cocina', component: KitchenComponent, canActivate: [AuthGuard] },
+    { path: 'cocina', component: KitchenComponent, canActivate: [AuthGuard, customerStoreGuard] },
     { path: 'marketplace/:tenantId', component: MarketplaceComponent },
     // Seguimiento público de un pedido (enlace que recibe el comprador)
     { path: 'marketplace/:tenantId/pedido/:token', component: OrderTrackingComponent },
@@ -59,7 +60,7 @@ export const routes: Routes = [
         path: '',
         component: LayoutComponent,
         // El usuario de cocina solo tiene la pantalla de preparación
-        canActivate: [AuthGuard, kitchenHomeGuard],
+        canActivate: [AuthGuard, customerStoreGuard, kitchenHomeGuard],
         children: [
             { path: ROOT_HOME, component: HomeComponent, canActivate: [AuthGuard, ActivePeriodGuard, ActiveParametersGuard] },
             { path: ROOT_MATERIALS, component: MaterialsComponent, canActivate: [AuthGuard, ActivePeriodGuard, ActiveParametersGuard] },

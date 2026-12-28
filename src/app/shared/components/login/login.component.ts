@@ -8,6 +8,7 @@ import { LoginDTO } from '../../model/login';
 import { NAME_APP_SHORT } from '../../../config/config';
 import { NotificationsComponent } from "../notifications/notifications.component";
 import { isKitchenUser } from '../../guards/kitchen-home.guard';
+import { CUSTOMER_ROLE } from '../../guards/customer-store.guard';
 
 interface ClientContract {
   contractId: string;
@@ -36,6 +37,9 @@ export class LoginComponent {
   availableContracts: ClientContract[] = [];
   selectedContractId: string = '';
   pendingLoginResponse: any = null;
+
+  /** La cuenta es de cliente: solo inicia sesión en el MarketPlace de la tienda. */
+  customerOnly = false;
   logoPath: string = './assets/img/logo_inout_v11.png';
 
   // configuración notificaciones tipo toast
@@ -116,6 +120,7 @@ export class LoginComponent {
 
   onSubmit() {
     this.submitted = true;
+    this.customerOnly = false;
   
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
@@ -138,6 +143,10 @@ export class LoginComponent {
         this.completeLogin(response);
       }
     }, error => {
+      if (error?.error?.code === 'CUSTOMER_ONLY') {
+        this.rejectCustomer();
+        return;
+      }
       this.showToast('Error en la autenticación', 'danger', 'A', 0);
     });
   }
@@ -160,11 +169,28 @@ export class LoginComponent {
       this.showClientSelector = false;
       this.completeLogin(response);
     }, error => {
+      if (error?.error?.code === 'CUSTOMER_ONLY') {
+        this.rejectCustomer();
+        return;
+      }
       this.showToast('Error al seleccionar cliente', 'danger', 'A', 0);
     });
   }
 
+  private rejectCustomer() {
+    this.showClientSelector = false;
+    this.customerOnly = true;
+    this.loginForm.get('password')?.reset('');
+    this.submitted = false;
+    this.cdr.detectChanges();
+  }
+
   private completeLogin(response: any) {
+    // Authoriza anterior a CUSTOMER_ONLY (p. ej. una instalación sin actualizar)
+    if (response?.user?.rol === CUSTOMER_ROLE) {
+      this.rejectCustomer();
+      return;
+    }
     this.authService.setUserSession(response);
     this.showToast('Inicio de sesión exitoso', 'success', 'A', 0);
     // Cocina: directo a la pantalla de preparación

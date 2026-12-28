@@ -74,6 +74,9 @@
       
       <!-- Formulario de Login -->
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" *ngIf="!showClientSelector">
+        <p *ngIf="customerOnly" class="customer-only" role="alert">
+          No puedes iniciar sesión aquí. Tu cuenta es de cliente: inicia sesión en el MarketPlace de la tienda.
+        </p>
         <!-- Campo email -->
         <div class="form-group m-2 fieldsForm">
           <div class="input-group mt-2">
