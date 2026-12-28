@@ -297,6 +297,18 @@
 .detail-line { font-size: 0.83rem; color: #374151; margin: 0.2rem 0; }
 .offers-title { font-weight: 700; margin: 0.5rem 0 0.75rem; }
 
+/* Preguntas antes de ofertar */
+.request-questions { font-size: 0.75rem; font-weight: 600; color: #b45309; }
+.question-card { border: 1px solid #e6e9ec; border-radius: 10px; padding: 0.75rem 0.9rem; margin-bottom: 0.6rem; background: #fff; }
+.question-asker, .question-hint { font-size: 0.76rem; color: #6b7280; }
+.question-text { font-weight: 600; color: #1f2937; overflow-wrap: anywhere; }
+.question-answer { font-size: 0.85rem; color: #374151; margin-top: 3px; overflow-wrap: anywhere; }
+.question-card textarea {
+  width: 100%; margin: 0.5rem 0 0.35rem; padding: 0.5rem 0.6rem; font-size: 0.85rem;
+  border: 1px solid #d1d5db; border-radius: 8px; resize: vertical; background: #fff; color: #1f2937;
+}
+.question-card .btn-accept:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* Ofertas */
 .offer-card {
   display: flex; align-items: flex-start; gap: 0.7rem;
