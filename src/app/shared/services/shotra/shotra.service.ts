@@ -2,7 +2,7 @@ import { Injectable, PLATFORM_ID, Inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, from, throwError, of } from 'rxjs';
-import { switchMap, tap, catchError } from 'rxjs/operators';
+import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 
 /**
@@ -180,6 +180,28 @@ export class ShotraService {
         { headers: this.authHeaders(token) },
       ),
     );
+  }
+
+  // ─── Preguntas antes de ofertar ────────────────────────────────────────────
+
+  /** Preguntas de los domiciliarios. Es un complemento: si falla, no se muestra nada. */
+  getQuestions(requestId: string): Observable<ShotraQuestion[]> {
+    return this.request((token) =>
+      this.http.get<{ questions: ShotraQuestion[] }>(`${this.shotraApi}/requests/${requestId}/questions`, {
+        headers: this.authHeaders(token),
+      }),
+    ).pipe(map((r) => r.questions), catchError(() => of([])));
+  }
+
+  /** Responder una pregunta: la ven todos los domiciliarios y no se edita. */
+  answerQuestion(requestId: string, questionId: string, answer: string): Observable<ShotraQuestion[]> {
+    return this.request((token) =>
+      this.http.patch<{ questions: ShotraQuestion[] }>(
+        `${this.shotraApi}/requests/${requestId}/questions/${questionId}`,
+        { answer },
+        { headers: this.authHeaders(token) },
+      ),
+    ).pipe(map((r) => r.questions));
   }
 
   // ─── Propuestas / Ofertas ──────────────────────────────────────────────────
@@ -408,6 +430,8 @@ export interface ShotraRequest {
   createdAt: string;
   category?: ShotraCategory;
   _count?: { proposals: number };
+  /** Preguntas de domiciliarios sin responder. */
+  pendingQuestions?: number;
   /** Hasta cuándo recibe ofertas (Shotra vence las publicaciones sin ofertas). */
   closesAt?: string | null;
   /** Ya venció aunque Shotra aún no la haya archivado (lo hace cada 10 min). */
@@ -415,6 +439,13 @@ export interface ShotraRequest {
   // Contrato asociado (si ya se aceptó una oferta). Su estado refleja el ciclo
   // real y puede ir por delante de `status`.
   contract?: { id: string; code: string; status: string };
+}
+
+export interface ShotraQuestion {
+  id: string;
+  question: string;
+  answer: string | null;
+  askerName?: string;
 }
 
 export interface ShotraProposal {
