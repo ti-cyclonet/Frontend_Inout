@@ -30,23 +30,27 @@ describe('LoginComponent', () => {
       component.onSubmit();
       return TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/auth/login'));
     };
-    const links = () => Array.from(fixture.nativeElement.querySelectorAll('a.customer-store') as NodeListOf<HTMLAnchorElement>)
-      .map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+    const notice = () => fixture.nativeElement.querySelector('.customer-only')?.textContent || '';
     beforeEach(() => sessionStorage.clear());
 
-    it('no entra: muestra el enlace a cada una de sus tiendas', () => {
+    it('no entra: le indica que inicie sesión en el MarketPlace de la tienda', () => {
       const nav = spyOn(TestBed.inject(Router), 'navigate');
-      submit().flush({ code: 'CUSTOMER_ONLY', stores: [{ tenantId: 't1', name: 'A' }, { tenantId: 't2', name: 'B' }] }, { status: 403, statusText: 'Forbidden' });
-      expect(links()).toEqual([['Ir a A', '/marketplace/t1'], ['Ir a B', '/marketplace/t2']]);
+      submit().flush({ code: 'CUSTOMER_ONLY' }, { status: 403, statusText: 'Forbidden' });
+      expect(notice()).toContain('No puedes iniciar sesión aquí');
       expect(sessionStorage.getItem('authToken')).toBeNull();
       expect(nav).not.toHaveBeenCalled();
     });
 
     it('tampoco entra si un Authoriza sin actualizar le da sesión', () => {
-      const token = `x.${btoa(JSON.stringify({ tenantId: 't1' }))}.y`;
-      submit().flush({ access_token: token, user: { rol: 'clienteInout' }, contract: { clientName: 'A' } });
-      expect(links()).toEqual([['Ir a A', '/marketplace/t1']]);
+      submit().flush({ access_token: 'x.y.z', user: { rol: 'clienteInout' } });
+      expect(notice()).toContain('MarketPlace de la tienda');
       expect(sessionStorage.getItem('authToken')).toBeNull();
+    });
+
+    it('con otro error no muestra el aviso', () => {
+      submit().flush({ message: 'Incorrect credentials' }, { status: 401, statusText: 'Unauthorized' });
+      fixture.detectChanges();
+      expect(notice()).toBe('');
     });
   });
 });
