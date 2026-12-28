@@ -72,8 +72,17 @@
         </div>
       </div>
       
+      <!-- Cuenta de cliente: compra en la tienda, no entra a la aplicación -->
+      <div *ngIf="customerStores" class="customer-only" role="status">
+        <h5>Tu cuenta es de cliente</h5>
+        <p>Con ella compras en la tienda del negocio y ves tus pedidos. Esta entrada es solo para el equipo del negocio.</p>
+        <a *ngFor="let s of customerStores" class="custom-btn customer-store" [routerLink]="['/marketplace', s.tenantId]">Ir a {{ s.name }}</a>
+        <p *ngIf="customerStores.length === 0">Entra con el enlace de la tienda que te compartió el negocio.</p>
+        <button type="button" class="forgot-cancel" (click)="customerStores = null">Usar otra cuenta</button>
+      </div>
+
       <!-- Formulario de Login -->
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" *ngIf="!showClientSelector">
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" *ngIf="!showClientSelector && !customerStores">
         <!-- Campo email -->
         <div class="form-group m-2 fieldsForm">
           <div class="input-group mt-2">

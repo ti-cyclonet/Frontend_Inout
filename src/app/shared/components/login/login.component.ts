@@ -2,12 +2,14 @@ import { ChangeDetectorRef, Component, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth/auth.service';
 import { LoginDTO } from '../../model/login';
 import { NAME_APP_SHORT } from '../../../config/config';
 import { NotificationsComponent } from "../notifications/notifications.component";
 import { isKitchenUser } from '../../guards/kitchen-home.guard';
+import { CUSTOMER_ROLE } from '../../guards/customer-store.guard';
+import { decodeJwtPayload } from '../../utils/jwt.util';
 
 interface ClientContract {
   contractId: string;
@@ -18,7 +20,7 @@ interface ClientContract {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, NotificationsComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NotificationsComponent, RouterLink],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
@@ -36,6 +38,9 @@ export class LoginComponent {
   availableContracts: ClientContract[] = [];
   selectedContractId: string = '';
   pendingLoginResponse: any = null;
+
+  /** Tiendas de una cuenta de cliente: no entra a la aplicación, solo a su tienda (null = no aplica). */
+  customerStores: { tenantId: string; name: string }[] | null = null;
   logoPath: string = './assets/img/logo_inout_v11.png';
 
   // configuración notificaciones tipo toast
@@ -138,6 +143,10 @@ export class LoginComponent {
         this.completeLogin(response);
       }
     }, error => {
+      if (error?.error?.code === 'CUSTOMER_ONLY') {
+        this.showCustomerStores(error.error.stores || []);
+        return;
+      }
       this.showToast('Error en la autenticación', 'danger', 'A', 0);
     });
   }
@@ -160,11 +169,29 @@ export class LoginComponent {
       this.showClientSelector = false;
       this.completeLogin(response);
     }, error => {
+      if (error?.error?.code === 'CUSTOMER_ONLY') {
+        this.showCustomerStores(error.error.stores || []);
+        return;
+      }
       this.showToast('Error al seleccionar cliente', 'danger', 'A', 0);
     });
   }
 
+  private showCustomerStores(stores: { tenantId: string; name: string }[]) {
+    this.showClientSelector = false;
+    this.customerStores = stores;
+    this.loginForm.get('password')?.reset('');
+    this.submitted = false;
+    this.cdr.detectChanges();
+  }
+
   private completeLogin(response: any) {
+    // Authoriza anterior a CUSTOMER_ONLY (p. ej. una instalación sin actualizar)
+    if (response?.user?.rol === CUSTOMER_ROLE) {
+      const tenantId = decodeJwtPayload(response.access_token || '')?.tenantId;
+      this.showCustomerStores(tenantId ? [{ tenantId, name: response.contract?.clientName || 'la tienda' }] : []);
+      return;
+    }
     this.authService.setUserSession(response);
     this.showToast('Inicio de sesión exitoso', 'success', 'A', 0);
     // Cocina: directo a la pantalla de preparación

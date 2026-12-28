@@ -356,3 +356,8 @@
 .forgot-actions { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: .8rem; flex-wrap: wrap; }
 .forgot-cancel { background: none; border: 0; color: rgb(0, 10, 102); font-weight: 500; padding: .4rem .6rem; }
 .forgot-cancel:hover { text-decoration: underline; }
+
+/* Cuenta de cliente: enlace a su tienda */
+.customer-only { display: flex; flex-direction: column; align-items: center; gap: .75rem; padding: 1rem; text-align: center; }
+.customer-only p { margin: 0; }
+.customer-store { display: inline-block; max-width: 100%; text-decoration: none; overflow-wrap: anywhere; }
