@@ -420,11 +420,14 @@ export class UsersListComponent implements OnInit, OnChanges, AfterViewChecked, 
       .sort((a: any, b: any) => Number(a.isClient) - Number(b.isClient));
   }
 
-  removeUser(user: any): void {
+  async removeUser(user: any): Promise<void> {
     if (!user?.dependencyId) return;
-    if (!confirm('¿Estás seguro de que deseas quitar a este usuario del equipo? Perderá su acceso a la aplicación y su cupo de rol quedará libre.')) {
-      return;
-    }
+    const { isConfirmed } = await Swal.fire({
+      icon: 'warning', title: '¿Quitar a este usuario del equipo?',
+      text: 'Perderá su acceso a la aplicación y su cupo de rol quedará libre.',
+      showCancelButton: true, confirmButtonText: 'Quitar', cancelButtonText: 'Cancelar',
+    });
+    if (!isConfirmed) return;
 
     // Liberar el cupo del rol antes de desactivar la dependencia.
     const roleRemovals = (user.roles || []).map((r: any) =>

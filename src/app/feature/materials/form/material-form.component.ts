@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { BusinessModulesService } from '../../../shared/services/business-modules.service';
 import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
 import { Component, OnInit, Input, Output, EventEmitter, OnChanges, SimpleChanges, ViewChild, inject } from '@angular/core';
@@ -20,7 +21,7 @@ import { BarcodesService } from '../../../shared/services/barcodes.service';
 @Component({
   selector: 'app-material-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, ResalePricingComponent, MaterialLotsComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
+  imports: [UnitShortPipe, CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, ResalePricingComponent, MaterialLotsComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
   templateUrl: './material-form.component.html',
   styleUrls: ['./material-form.component.css']
 })

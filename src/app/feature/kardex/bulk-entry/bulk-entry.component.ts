@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BusinessModulesService } from '../../../shared/services/business-modules.service';
 import { Component, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
@@ -65,7 +66,7 @@ interface MaterialOption {
 @Component({
   selector: 'app-bulk-entry',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UnitShortPipe, CommonModule, FormsModule],
   templateUrl: './bulk-entry.component.html',
   styleUrls: ['./bulk-entry.component.css']
 })

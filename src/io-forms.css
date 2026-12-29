@@ -9,11 +9,12 @@
  * estilos encapsulados de cada componente sin usar !important: Angular agrega
  * un atributo a cada parte de sus selectores (.step.active[_ng] .step-number[_ng]
  * pesa como cinco clases). Los diálogos
- * de SweetAlert usan customClass: { popup: 'io-swal' }.
+ * de SweetAlert lo reciben solos desde main.ts (shared/utils/swal-theme.ts).
  */
 
 .io-form,
-.io-swal {
+.io-swal,
+.io-toast {
   --io-ink: #0b1530;
   --io-muted: #4b5878;
   --io-faint: #9aa3b5;
@@ -334,7 +335,7 @@
   box-shadow: 0 30px 80px -20px rgba(11, 21, 48, 0.45);
 }
 
-/* ─── Diálogos de SweetAlert con formulario ─── */
+/* ─── Alertas y diálogos de SweetAlert ─── */
 .swal2-popup.io-swal {
   border-radius: var(--io-radius);
   padding: 1.6rem 1.5rem 1.4rem;
@@ -476,3 +477,74 @@
 
 /* Diálogo que confirma algo que se deshace (anular, retirar) */
 .swal2-popup.io-swal.io-swal-danger .swal2-confirm { background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 10px 22px -10px rgba(185, 28, 28, 0.7); }
+
+/* ═══ Alertas: iconos suaves, avisos breves y recuadros dentro de la página ═══ */
+.swal2-container.swal2-backdrop-show:has(.io-swal) { background: rgba(11, 21, 48, 0.5); }
+
+.swal2-popup.io-swal { box-shadow: 0 30px 80px -20px rgba(11, 21, 48, 0.45); }
+.swal2-popup.io-swal .swal2-title { padding: 0.4rem 0.5rem 0; line-height: 1.25; letter-spacing: -0.015em; }
+.swal2-popup.io-swal .swal2-html-container { margin: 0.6rem 0 0; padding: 0.1rem 0.25rem 0.25rem; font-size: 0.95rem; line-height: 1.5; color: var(--io-muted); }
+.swal2-popup.io-swal .swal2-textarea { height: auto; min-height: 90px; padding: 0.6rem 0.75rem; }
+.swal2-popup.io-swal .swal2-input-label { font-weight: 700; font-size: 0.86rem; color: var(--io-ink); }
+.swal2-popup.io-swal .swal2-actions { margin-top: 1.25rem; }
+.swal2-popup.io-swal .swal2-close { border-radius: 50%; color: var(--io-faint); }
+.swal2-popup.io-swal .swal2-close:hover { background: var(--io-line-soft); color: var(--io-ink); }
+.swal2-popup.io-swal .swal2-validation-message { margin: 1rem 0 0; border-radius: var(--io-field-radius); background: #fef2f2; color: #b91c1c; font-size: 0.88rem; font-weight: 600; }
+.swal2-popup.io-swal .swal2-timer-progress-bar { background: linear-gradient(90deg, var(--io-blue-d), var(--io-orange)); }
+
+.swal2-popup.io-swal .swal2-deny { color: var(--io-blue-d); background: #eef4ff; box-shadow: none; }
+.swal2-popup.io-swal .swal2-cancel:hover { background: var(--io-soft); border-color: var(--io-faint); }
+.swal2-popup.io-swal .swal2-confirm:hover { filter: brightness(1.05); }
+.swal2-popup.io-swal :is(.swal2-confirm, .swal2-cancel, .swal2-deny, .swal2-close):focus-visible { box-shadow: 0 0 0 4px rgba(47, 123, 255, 0.3); }
+
+/* El icono: círculo de color suave en vez del aro */
+.swal2-popup.io-swal .swal2-icon { margin: 0.5rem auto 0.6rem; border-color: transparent; font-size: 0.85rem; }
+.swal2-popup.io-swal .swal2-icon.swal2-success { background: #e9f9ef; color: var(--io-green-d); }
+.swal2-popup.io-swal .swal2-icon.swal2-error { background: #fdecec; color: var(--io-red); }
+.swal2-popup.io-swal .swal2-icon.swal2-warning { background: var(--io-orange-soft); color: var(--io-orange-d); }
+.swal2-popup.io-swal .swal2-icon:is(.swal2-info, .swal2-question) { background: #eef4ff; color: var(--io-blue-d); }
+.swal2-popup.io-swal.io-swal-danger .swal2-icon:is(.swal2-warning, .swal2-question) { background: #fdecec; color: var(--io-red); }
+.swal2-popup:is(.io-swal, .io-toast) .swal2-success :is(.swal2-success-ring, .swal2-success-fix, [class^="swal2-success-circular-line"]) { display: none; }
+.swal2-popup:is(.io-swal, .io-toast) .swal2-success [class^="swal2-success-line"] { background-color: var(--io-green-d); }
+.swal2-popup:is(.io-swal, .io-toast) .swal2-error [class^="swal2-x-mark-line"] { background-color: var(--io-red); }
+
+@media (max-width: 480px) {
+  .swal2-popup.io-swal { padding: 1.3rem 1rem 1.1rem; }
+  .swal2-popup.io-swal .swal2-title { font-size: 1.25rem; }
+  .swal2-popup.io-swal .swal2-actions { width: 100%; }
+  .swal2-popup.io-swal :is(.swal2-confirm, .swal2-cancel, .swal2-deny) { flex: 1 1 auto; }
+}
+
+/* La barra de tiempo va por dentro: pegada al borde se salía de las esquinas redondeadas */
+.swal2-popup:is(.io-swal, .io-toast) .swal2-timer-progress-bar-container { left: 1.5rem; right: 1.5rem; bottom: 0.4rem; width: auto; border-radius: 999px; }
+
+/* Avisos breves en la esquina */
+.swal2-popup.swal2-toast.io-toast {
+  --io-tone: var(--io-blue);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--io-line-soft);
+  border-left: 5px solid var(--io-tone);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--io-shadow);
+  font-family: var(--io-font);
+  color: var(--io-ink);
+}
+.swal2-popup.swal2-toast.io-toast.swal2-icon-success { --io-tone: var(--io-green); }
+.swal2-popup.swal2-toast.io-toast.swal2-icon-warning { --io-tone: var(--io-orange); }
+.swal2-popup.swal2-toast.io-toast.swal2-icon-error { --io-tone: var(--io-red); }
+.swal2-popup.io-toast .swal2-title { font-size: 0.92rem; font-weight: 700; color: var(--io-ink); }
+.swal2-popup.io-toast .swal2-html-container { font-size: 0.85rem; color: var(--io-muted); }
+.swal2-popup.io-toast .swal2-icon { border-color: transparent; }
+.swal2-popup.io-toast .swal2-icon.swal2-success { background: #e9f9ef; }
+.swal2-popup.io-toast .swal2-icon.swal2-error { background: #fdecec; color: var(--io-red); }
+.swal2-popup.io-toast .swal2-icon.swal2-warning { background: var(--io-orange-soft); color: var(--io-orange-d); }
+.swal2-popup.io-toast .swal2-icon:is(.swal2-info, .swal2-question) { background: #eef4ff; color: var(--io-blue-d); }
+.swal2-popup.io-toast .swal2-timer-progress-bar { background: var(--io-tone); }
+
+/* Recuadros de aviso dentro de las páginas (.alert de Bootstrap) */
+.alert.alert { border: 1px solid transparent; border-radius: 14px; font-size: 0.92rem; }
+.alert.alert-info { background: #eef4ff; border-color: #d5e3ff; color: #1647b8; }
+.alert.alert-success { background: #e9f9ef; border-color: #c4efd3; color: #15803d; }
+.alert.alert-warning { background: #fff1e6; border-color: #ffdcc0; color: #9a3f00; }
+.alert.alert-danger { background: #fdecec; border-color: #f9cfcf; color: #b91c1c; }

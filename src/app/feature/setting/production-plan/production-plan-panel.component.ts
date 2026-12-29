@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +34,7 @@ export interface PlanRow {
 @Component({
   selector: 'app-production-plan-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [UnitShortPipe, CommonModule, FormsModule],
   templateUrl: './production-plan-panel.component.html',
   styleUrls: ['./production-plan-panel.component.css'],
 })

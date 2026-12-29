@@ -166,9 +166,7 @@
                 />
                 <div class="product-name">
                   <strong>{{ product.strName }}</strong>
-                  <small class="text-muted d-block">{{
-                    product.strMeasurementUnit
-                  }}</small>
+                  <small class="text-muted d-block">{{ product.strMeasurementUnit | unitShort }}</small>
                 </div>
               </div>
             </td>
@@ -318,7 +316,7 @@
           </div>
           <div class="stat">
             <label>Unidad</label>
-            <span class="value">{{ product.strMeasurementUnit }}</span>
+            <span class="value">{{ product.strMeasurementUnit | unitShort }}</span>
           </div>
           <div class="stat">
             <label>Precio</label>
@@ -404,7 +402,7 @@
           </div>
           <div class="view-detail-item">
             <span class="view-label">Unidad de Medida</span>
-            <span class="view-value">{{ selectedViewProduct.strMeasurementUnit }}</span>
+            <span class="view-value">{{ selectedViewProduct.strMeasurementUnit | unitShort }}</span>
           </div>
           <div class="view-detail-item full">
             <span class="view-label">Descripción</span>

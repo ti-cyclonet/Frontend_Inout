@@ -823,8 +823,9 @@ tbody tr:nth-child(even) {
   }
 }
 
-/* Producción: ingredientes como tarjetas en móvil (la tabla se desbordaba) */
-@media (max-width: 576px) {
+/* Producción: ingredientes como tarjetas en celular y tableta. Hasta 991 px la
+   ventana mide 500 px (modal-xl de Bootstrap) y la tabla se desbordaba. */
+@media (max-width: 991.98px) {
   .ing-table thead { display: none; }
   .ing-table, .ing-table tbody, .ing-table tr, .ing-table td { display: block; width: 100%; }
   .ing-table tr {
@@ -839,6 +840,8 @@ tbody tr:nth-child(even) {
   .ing-table td[data-label]::before { content: attr(data-label); color: #6b7280; font-size: 0.78rem; text-align: left; }
   .ing-table td.ing-name { font-weight: 700; font-size: 0.92rem; text-align: left !important; padding-bottom: 0.35rem; }
   .ing-table td.ing-status { justify-content: flex-end; padding-top: 0.35rem; }
+}
+@media (max-width: 576px) {
   .ing-cost-box { flex-direction: column; align-items: flex-start !important; margin-bottom: 4rem; }
 }
 

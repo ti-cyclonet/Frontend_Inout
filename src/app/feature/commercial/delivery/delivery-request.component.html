@@ -100,7 +100,7 @@
               <use [attr.xlink:href]="'./assets/icons/bootstrap-icons.svg#' + (selectedCategory ? categoryIcon(selectedCategory) : 'grid-3x3-gap-fill')" />
             </svg>
           </span>
-          <span class="cat-select-text" [class.placeholder]="!selectedCategory">
+          <span class="cat-select-text" [class.cat-select-empty]="!selectedCategory">
             {{ selectedCategory?.name || 'Selecciona una categoría' }}
           </span>
           <svg class="cat-select-caret" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
