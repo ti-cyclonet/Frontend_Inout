@@ -130,7 +130,7 @@
               <div class="select-dropdown material-dropdown" *ngIf="showMaterialDropdown && (filteredMaterials.length > 0 || canOfferCreate)">
                 <div class="select-option" *ngFor="let m of filteredMaterials" (mousedown)="selectMaterial(m)">
                   <strong>{{ m.code }} — {{ m.name }}</strong>
-                  <small>Stock: {{ formatNumber(m.currentStock) }} {{ m.unit }} | Precio: {{ formatCurrency(m.price) }}</small>
+                  <small>Stock: {{ formatNumber(m.currentStock) }} {{ m.unit | unitShort }} | Precio: {{ formatCurrency(m.price) }}</small>
                 </div>
                 <div class="select-option create-option" *ngIf="canOfferCreate" (mousedown)="openCreateMaterial()">
                   <strong>➕ Crear «{{ materialSearch.trim() }}» como material nuevo</strong>

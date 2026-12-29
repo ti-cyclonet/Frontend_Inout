@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, Output, EventEmitter, Input, OnChanges, inject } from '@angular/core';
 import { FitRows } from '../../../shared/utils/fit-rows';
 import { HttpClient } from '@angular/common/http';
@@ -26,7 +27,7 @@ const escapeHtml = (s: string) =>
 @Component({
   selector: 'app-materials-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, NumberFormatPipe, LabelPrinterComponent],
+  imports: [UnitShortPipe, CommonModule, FormsModule, NumberFormatPipe, LabelPrinterComponent],
   templateUrl: './materials-list.component.html',
   styleUrls: ['./materials-list.component.css']
 })

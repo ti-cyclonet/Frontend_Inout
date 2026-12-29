@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../shared/pipes/unit-short.pipe';
 import { BusinessModulesService } from '../../shared/services/business-modules.service';
 import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { FitRows } from '../../shared/utils/fit-rows';
@@ -16,13 +17,13 @@ import Swal from 'sweetalert2';
 import { InfoTipComponent } from '../../shared/components/info-tip/info-tip.component';
 import * as ExcelJS from 'exceljs';
 import { environment } from '../../../environments/environment';
-import { convertUnits, isPackUnit } from '../../shared/utils/unit-conversion.util';
+import { convertUnits, isPackUnit, shortUnit } from '../../shared/utils/unit-conversion.util';
 import { todayLocal } from '../../shared/utils/local-date';
 
 @Component({
   selector: 'app-kardex',
   standalone: true,
-  imports: [CommonModule, FormsModule, InfoTipComponent],
+  imports: [UnitShortPipe, CommonModule, FormsModule, InfoTipComponent],
   templateUrl: './kardex.component.html',
   styleUrls: ['./kardex.component.css']
 })
@@ -579,7 +580,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
   registerOpening(): void {
     const item = this.selectedMaterial;
     if (!item) return;
-    const unit = item.measureUnit || 'unidades';
+    const unit = shortUnit(item.measureUnit) || 'unidades';
     const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
     Swal.fire({
       title: 'Saldo inicial',
@@ -1157,7 +1158,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
       html: `
         <div style="text-align:left;font-size:14px;">
           <p><strong>${this.selectedMaterial.name}</strong> (${this.selectedMaterial.code})</p>
-          <p>Stock actual: <strong>${this.selectedMaterial.balance} ${this.selectedMaterial.measureUnit || ''}</strong></p>
+          <p>Stock actual: <strong>${this.selectedMaterial.balance} ${shortUnit(this.selectedMaterial.measureUnit)}</strong></p>
           <hr>
           <label style="display:block;margin-bottom:4px;font-weight:600;font-size:12px;">Motivo</label>
           <select id="swal-reason" class="swal2-input" style="margin:0 0 12px;width:100%;font-size:13px;">
@@ -1240,7 +1241,7 @@ export class KardexComponent implements OnInit, AfterViewChecked, OnDestroy {
                     previousStock: previousStock,
                     newStock: newStock,
                     difference: -quantity,
-                    unit: this.selectedMaterial.measureUnit || 'und'
+                    unit: shortUnit(this.selectedMaterial.measureUnit) || 'und'
                   }],
                   authorizedBy: sessionStorage.getItem('user_displayName') || sessionStorage.getItem('user_name') || 'Admin',
                   notes: notes || undefined

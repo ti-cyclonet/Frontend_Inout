@@ -161,7 +161,7 @@
                   class="material-image">
                 <div class="material-name">
                   <strong>{{ material.name }}</strong>
-                  <small class="text-muted d-block">{{ material.measurementUnit }}</small>
+                  <small class="text-muted d-block">{{ material.measurementUnit | unitShort }}</small>
                 </div>
               </div>
             </td>
@@ -223,7 +223,7 @@
         </div>
         <div class="mobile-list-text">
           <strong>{{ material.name }}</strong>
-          <small class="text-muted">{{ material.code || '' }} · {{ material.measurementUnit }}</small>
+          <small class="text-muted">{{ material.code || '' }} · {{ material.measurementUnit | unitShort }}</small>
           <small [ngClass]="getStockStatusClass(material)">Stock: {{ material.currentStock | numberFormat:2 }}</small>
         </div>
       </div>
@@ -719,7 +719,7 @@
                         <div class="modal-material-info">
                           <div class="material-name">{{ material.name }}</div>
                           <div class="material-meta">
-                            <span class="material-location">{{ material.ubicacion }} ({{ material.measurementUnit }})</span>
+                            <span class="material-location">{{ material.ubicacion }} ({{ material.measurementUnit | unitShort }})</span>
                             <span class="material-stock-info">
                               <span class="stock-min">Mín: {{ formatNumber(material.stockMin || 0) }}</span>
                               <span class="material-stock">Disp: {{ formatNumber(material.currentStock || 0) }}</span>
@@ -744,7 +744,7 @@
                               min="0.01"
                               step="0.01"
                             />
-                            <span class="input-group-text">{{ material.dischargeUnit || material.measurementUnit }}</span>
+                            <span class="input-group-text">{{ (material.dischargeUnit || material.measurementUnit) | unitShort }}</span>
                           </div>
                           <div
                             class="stock-warning"
@@ -827,7 +827,7 @@
                         <td class="ingredient-name">
                           {{ comp.componentMaterial?.name }}
                           <div style="font-size: 0.75rem; color: #6c757d; margin-top: 0.25rem;">
-                            {{ comp.componentMaterial?.ubicacion }} ({{ comp.componentMaterial?.measurementUnit }})
+                            {{ comp.componentMaterial?.ubicacion }} ({{ comp.componentMaterial?.measurementUnit | unitShort }})
                             <br>
                             Stock mínimo: {{ (comp.componentMaterial?.stockMin || 0) | numberFormat: 2 }} | 
                             Disponible: {{ (comp.componentMaterial?.currentStock || 0) | numberFormat: 2 }}
@@ -836,7 +836,7 @@
                         <td class="ingredient-quantity">
                           <span *ngIf="editingComposition !== comp.id">
                             {{ formatNumber(comp.quantity) }}
-                            {{ getCompositionUnit(comp) }}
+                            {{ getCompositionUnit(comp) | unitShort }}
                           </span>
                           <input
                             *ngIf="editingComposition === comp.id"
@@ -848,7 +848,7 @@
                           />
                         </td>
                         <td *ngIf="!editingMaterialId" [class.text-danger]="hasShortage(comp)">
-                          {{ formatNumber(needFor(comp)) }} {{ comp.componentMaterial?.measurementUnit }}
+                          {{ formatNumber(needFor(comp)) }} {{ comp.componentMaterial?.measurementUnit | unitShort }}
                           <div *ngIf="hasShortage(comp)" class="small">⚠ Stock insuficiente</div>
                         </td>
                         <td class="ingredient-cost">
@@ -913,18 +913,18 @@
                         </div>
                       </div>
                       <div class="ingredient-card-meta">
-                        {{ comp.componentMaterial?.ubicacion }} · {{ comp.componentMaterial?.measurementUnit }}
+                        {{ comp.componentMaterial?.ubicacion }} · {{ comp.componentMaterial?.measurementUnit | unitShort }}
                         <span> · Disp: {{ (comp.componentMaterial?.currentStock || 0) | numberFormat:2 }}</span>
                       </div>
                       <div class="ingredient-card-body">
                         <div class="ingredient-card-field">
                           <span class="ingredient-card-label">En la receta</span>
-                          <span class="ingredient-card-value" *ngIf="editingComposition !== comp.id">{{ formatNumber(comp.quantity) }} {{ getCompositionUnit(comp) }}</span>
+                          <span class="ingredient-card-value" *ngIf="editingComposition !== comp.id">{{ formatNumber(comp.quantity) }} {{ getCompositionUnit(comp) | unitShort }}</span>
                           <input *ngIf="editingComposition === comp.id" type="number" class="form-control edit-input" [(ngModel)]="tempQuantity" min="0.01" step="0.01" />
                         </div>
                         <div class="ingredient-card-field" *ngIf="!editingMaterialId">
                           <span class="ingredient-card-label">Se descuenta</span>
-                          <span class="ingredient-card-value" [class.text-danger]="hasShortage(comp)">{{ formatNumber(needFor(comp)) }} {{ comp.componentMaterial?.measurementUnit }}<span *ngIf="hasShortage(comp)"> ⚠</span></span>
+                          <span class="ingredient-card-value" [class.text-danger]="hasShortage(comp)">{{ formatNumber(needFor(comp)) }} {{ comp.componentMaterial?.measurementUnit | unitShort }}<span *ngIf="hasShortage(comp)"> ⚠</span></span>
                         </div>
                         <div class="ingredient-card-field">
                           <span class="ingredient-card-label">Costo</span>
@@ -1069,7 +1069,7 @@
                     <div class="review-fields">
                       <div class="review-field full" *ngFor="let comp of compositions">
                         <span class="review-label">{{ comp.componentMaterial?.name }}</span>
-                        <span class="review-value">{{ formatNumber(comp.quantity) }} {{ getCompositionUnit(comp) }}</span>
+                        <span class="review-value">{{ formatNumber(comp.quantity) }} {{ getCompositionUnit(comp) | unitShort }}</span>
                       </div>
                     </div>
                   </div>
@@ -1175,7 +1175,7 @@
           </div>
           <div class="view-detail-item">
             <span class="view-label">Unidad de Medida</span>
-            <span class="view-value">{{ selectedViewMaterial.measurementUnit }}</span>
+            <span class="view-value">{{ selectedViewMaterial.measurementUnit | unitShort }}</span>
           </div>
           <div class="view-detail-item full">
             <span class="view-label">Descripción</span>
@@ -1209,7 +1209,7 @@
           </div>
           <div class="view-detail-item">
             <span class="view-label">Rinde la receta</span>
-            <span class="view-value">{{ selectedViewMaterial.recipeYield ? ((selectedViewMaterial.recipeYield | numberFormat:2) + ' ' + selectedViewMaterial.measurementUnit) : 'Sin definir' }}</span>
+            <span class="view-value">{{ selectedViewMaterial.recipeYield ? ((selectedViewMaterial.recipeYield | numberFormat:2) + ' ' + unitShort(selectedViewMaterial.measurementUnit)) : 'Sin definir' }}</span>
           </div>
           <div class="view-detail-item full">
             <span class="view-label">Componentes</span>

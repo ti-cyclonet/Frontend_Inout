@@ -29,6 +29,11 @@ const FACTOR_TO_BASE: Record<string, number> = {
   box: 1, pack: 6,
 };
 
+/** Abreviaturas en español de los códigos que se guardan en inglés (los demás, como kg o ml, se muestran igual). */
+const SHORT_UNITS: Record<string, string> = { units: 'und', pcs: 'pza', doz: 'doc', pack: 'paq', box: 'caja' };
+
+export const shortUnit = (unit?: string | null): string => SHORT_UNITS[unit || ''] ?? (unit || '');
+
 /** Unidades cuyo contenido define cada material (unidades por paquete/caja). */
 export const PACK_UNITS = ['pack', 'box'];
 

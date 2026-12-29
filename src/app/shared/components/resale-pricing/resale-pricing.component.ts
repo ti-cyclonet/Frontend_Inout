@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -79,7 +80,7 @@ export function resaleConfigPayload(config: ResaleConfig, opts: { madeToOrder?: 
 @Component({
   selector: 'app-resale-pricing',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, FormsModule],
+  imports: [UnitShortPipe, InfoTipComponent, CommonModule, FormsModule],
   templateUrl: './resale-pricing.component.html',
   styleUrls: ['./resale-pricing.component.css'],
 })
