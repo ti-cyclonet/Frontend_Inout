@@ -141,16 +141,13 @@
                 <td class="stacked-cell" colspan="2">
                   <div class="label-text text-center">Unidad de medida</div>
                   <div class="value-text text-center">
-                    {{ selectedMaterial.measureUnit }}
+                    {{ selectedMaterial.measureUnit | unitShort }}
                   </div>
                 </td>
                 <td class="stacked-cell" colspan="2">
                   <div class="label-text text-center">Unidad de descarga</div>
                   <div class="value-text text-center">
-                    {{
-                      selectedMaterial.dischargeUnit ||
-                        selectedMaterial.measureUnit
-                    }}
+                    {{ (selectedMaterial.dischargeUnit || selectedMaterial.measureUnit) | unitShort }}
                   </div>
                 </td>
               </tr>
@@ -205,11 +202,11 @@
           <div class="mobile-detail-row">
             <div class="mobile-detail-item">
               <span class="mobile-detail-label">U. Medida</span>
-              <span class="mobile-detail-value">{{ selectedMaterial.measureUnit || '—' }}</span>
+              <span class="mobile-detail-value">{{ (selectedMaterial.measureUnit | unitShort) || '—' }}</span>
             </div>
             <div class="mobile-detail-item">
               <span class="mobile-detail-label">U. Descarga</span>
-              <span class="mobile-detail-value">{{ selectedMaterial.dischargeUnit || selectedMaterial.measureUnit || '—' }}</span>
+              <span class="mobile-detail-value">{{ ((selectedMaterial.dischargeUnit || selectedMaterial.measureUnit) | unitShort) || '—' }}</span>
             </div>
           </div>
           <div class="mobile-detail-row">
@@ -695,7 +692,7 @@
                   <input type="date" class="form-control form-control-sm" [(ngModel)]="entryData.date"/>
                 </div>
                 <div class="entry-field">
-                  <label>Cantidad * ({{ selectedMaterial?.measureUnit }})</label>
+                  <label>Cantidad * ({{ selectedMaterial?.measureUnit | unitShort }})</label>
                   <input type="number" class="form-control form-control-sm" [(ngModel)]="entryData.quantity" min="0" step="0.01" (input)="calculateUnitValue()"/>
                   <small class="text-muted" *ngIf="entryUnitsPerPack && entryData.quantity > 0">= {{ formatNumber(entryData.quantity * entryUnitsPerPack) }} und ({{ entryPackName }} de {{ entryUnitsPerPack }} und)</small>
                 </div>
@@ -704,7 +701,7 @@
                   <input type="number" class="form-control form-control-sm" [(ngModel)]="entryData.totalPurchaseValue" min="0" step="0.01" (input)="calculateUnitValue()"/>
                 </div>
                 <div class="entry-field">
-                  <label>Valor Unitario (por {{ selectedMaterial?.measureUnit }})</label>
+                  <label>Valor Unitario (por {{ selectedMaterial?.measureUnit | unitShort }})</label>
                   <input type="text" class="form-control form-control-sm" [value]="'$' + formatNumber(entryData.unitValue)" readonly style="background-color: #e9ecef;"/>
                 </div>
                 <div class="entry-field" *ngIf="entryUnitsPerPack">
@@ -747,11 +744,11 @@
                 </div>
                 <div class="summary-row">
                   <span class="summary-label">Cantidad</span>
-                  <span class="summary-value">{{ formatNumber(entryData.quantity) }} {{ selectedMaterial?.measureUnit }}<ng-container *ngIf="entryUnitsPerPack"> = {{ formatNumber(entryData.quantity * entryUnitsPerPack) }} und</ng-container></span>
+                  <span class="summary-value">{{ formatNumber(entryData.quantity) }} {{ selectedMaterial?.measureUnit | unitShort }}<ng-container *ngIf="entryUnitsPerPack"> = {{ formatNumber(entryData.quantity * entryUnitsPerPack) }} und</ng-container></span>
                 </div>
                 <div class="summary-row">
                   <span class="summary-label">Valor Unitario</span>
-                  <span class="summary-value">${{ formatNumber(entryData.unitValue) }} / {{ selectedMaterial?.measureUnit }}</span>
+                  <span class="summary-value">${{ formatNumber(entryData.unitValue) }} / {{ selectedMaterial?.measureUnit | unitShort }}</span>
                 </div>
                 <div class="summary-row" *ngIf="entryUnitsPerPack">
                   <span class="summary-label">Valor por Unidad</span>
@@ -876,9 +873,9 @@
                   <tbody>
                     <tr *ngFor="let ing of productIngredients" [class.ing-short]="ing.stock < ingredientNeed(ing)">
                       <td class="ing-name">{{ ing.name }}</td>
-                      <td class="text-center" [attr.data-label]="isCompositeEntry ? 'En la receta' : 'Cantidad/Unidad'">{{ formatNumber(ing.quantity) }} {{ ing.unit }}</td>
-                      <td class="text-center" data-label="Stock disponible">{{ formatNumber(ing.stock) }} {{ ing.stockUnit }}</td>
-                      <td class="text-center" data-label="Total necesario">{{ formatNumber(ingredientNeed(ing)) }} {{ ing.stockUnit }}</td>
+                      <td class="text-center" [attr.data-label]="isCompositeEntry ? 'En la receta' : 'Cantidad/Unidad'">{{ formatNumber(ing.quantity) }} {{ ing.unit | unitShort }}</td>
+                      <td class="text-center" data-label="Stock disponible">{{ formatNumber(ing.stock) }} {{ ing.stockUnit | unitShort }}</td>
+                      <td class="text-center" data-label="Total necesario">{{ formatNumber(ingredientNeed(ing)) }} {{ ing.stockUnit | unitShort }}</td>
                       <td class="text-center ing-status">
                         <span *ngIf="ing.stock >= ingredientNeed(ing)" class="badge bg-success">&#10003; Disponible</span>
                         <span *ngIf="ing.stock < ingredientNeed(ing)" class="badge bg-danger">&#9888; Insuficiente</span>

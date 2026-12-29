@@ -334,7 +334,7 @@
                 <td class="text-center" [class.positive]="item.difference > 0" [class.negative]="item.difference < 0">
                   {{ item.difference > 0 ? '+' : '' }}{{ item.difference }}
                 </td>
-                <td class="text-center">{{ item.unit }}</td>
+                <td class="text-center">{{ item.unit | unitShort }}</td>
               </tr>
             </tbody>
           </table>

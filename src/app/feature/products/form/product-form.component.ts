@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
 import { Component, OnInit, Output, EventEmitter, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -48,7 +49,7 @@ interface ProductComposition {
 @Component({
   selector: 'app-product-form',
   standalone: true,
-  imports: [InfoTipComponent, CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
+  imports: [UnitShortPipe, InfoTipComponent, CommonModule, ReactiveFormsModule, FormsModule, ImageManagerComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
   templateUrl: './product-form.component.html',
   styleUrls: ['./product-form.component.css']
 })

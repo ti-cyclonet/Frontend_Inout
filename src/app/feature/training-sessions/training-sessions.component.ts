@@ -1,3 +1,4 @@
+import Swal from 'sweetalert2';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -106,8 +107,12 @@ export class TrainingSessionsComponent implements OnInit {
     });
   }
 
-  deleteSession(id: string): void {
-    if (!confirm('¿Está seguro de eliminar esta sesión?')) return;
+  async deleteSession(id: string): Promise<void> {
+    const { isConfirmed } = await Swal.fire({
+      icon: 'warning', title: '¿Eliminar esta sesión?', text: 'No se puede deshacer.',
+      showCancelButton: true, confirmButtonText: 'Eliminar', cancelButtonText: 'Cancelar',
+    });
+    if (!isConfirmed) return;
 
     this.trainingSessionsService.remove(id).subscribe({
       next: () => this.loadSessions(),

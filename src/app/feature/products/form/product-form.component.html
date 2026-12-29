@@ -352,7 +352,7 @@
                     <span *ngIf="material.isComposite" style="margin-left: 0.5rem; padding: 0.125rem 0.5rem; background: #e3f2fd; color: #0066CC; border-radius: 4px; font-size: 0.7rem; font-weight: 600;">COMPUESTO</span>
                   </div>
                   <div>
-                    <span class="material-location">{{ material.ubicacion }} ({{ material.measurementUnit }})</span>
+                    <span class="material-location">{{ material.ubicacion }} ({{ material.measurementUnit | unitShort }})</span>
                     <span class="material-stock-info">
                       <span class="stock-min">Stock mínimo: {{ formatNumber(material.stockMin || 0) }}</span>
                       <span class="material-stock">Disponible: {{ formatNumber(material.currentStock || 0) }}</span>
@@ -363,7 +363,7 @@
                   <div class="input-group input-group-sm">
                     <input type="number" class="form-control quantity-input" [value]="selectedMaterials.get(material.id)"
                       (input)="updateQuantity(material.id, +$any($event.target).value)" min="0.01" step="0.01" />
-                    <span class="input-group-text">{{ material.dischargeUnit || material.measurementUnit }}</span>
+                    <span class="input-group-text">{{ (material.dischargeUnit || material.measurementUnit) | unitShort }}</span>
                   </div>
                   <div class="stock-warning" *ngIf="checkStockWarning(material)">
                     ⚠️ Deberá recargar el material
@@ -424,12 +424,12 @@
                   <td class="ingredient-name" [style.color]="comp.componentMaterial?.missing ? '#b91c1c' : null">
                     {{ comp.componentMaterial?.name }}
                     <div style="font-size: 0.75rem; color: #6c757d; margin-top: 0.25rem;">
-                      {{ comp.componentMaterial?.ubicacion }} ({{ comp.componentMaterial?.measurementUnit }})
+                      {{ comp.componentMaterial?.ubicacion }} ({{ comp.componentMaterial?.measurementUnit | unitShort }})
                     </div>
                   </td>
                   <td class="ingredient-quantity">
                     <span *ngIf="editingComposition !== comp.id">
-                      {{ formatNumber(comp.quantity) }} {{ comp.componentMaterial?.dischargeUnit || comp.componentMaterial?.measurementUnit }}
+                      {{ formatNumber(comp.quantity) }} {{ (comp.componentMaterial?.dischargeUnit || comp.componentMaterial?.measurementUnit) | unitShort }}
                     </span>
                     <input *ngIf="editingComposition === comp.id" type="number" class="form-control edit-input"
                       [(ngModel)]="tempQuantity" [ngModelOptions]="{standalone: true}" min="0.01" step="0.01" />
@@ -506,7 +506,7 @@
               </div>
               <div class="summary-item">
                 <label>Unidad:</label>
-                <span>{{ productForm.get("strMeasurementUnit")?.value || "No establecido" }}</span>
+                <span>{{ (productForm.get("strMeasurementUnit")?.value | unitShort) || "No establecido" }}</span>
               </div>
               <div class="summary-item">
                 <label>Ubicación:</label>

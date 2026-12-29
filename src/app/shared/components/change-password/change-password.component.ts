@@ -1,3 +1,4 @@
+import Swal from "sweetalert2";
 import { CommonModule } from "@angular/common";
 import { Component, OnInit } from "@angular/core";
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -29,8 +30,8 @@ export class ChangePasswordComponent implements OnInit {
 
       this.usersService.changePassword(userId!, oldPassword, newPassword)
         .subscribe({
-          next: () => alert('Password updated successfully!'),
-          error: (err: any) => alert('Error: ' + err.error.message)
+          next: () => Swal.fire({ icon: 'success', title: 'Contraseña actualizada', confirmButtonText: 'Entendido' }),
+          error: (err: any) => Swal.fire({ icon: 'error', title: 'No se pudo cambiar la contraseña', text: err?.error?.message || 'Intenta de nuevo.', confirmButtonText: 'Entendido' })
         });
     }
   }

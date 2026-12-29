@@ -711,7 +711,8 @@
   display: flex; align-items: center; justify-content: center;
 }
 .cat-select-text { flex: 1 1 auto; font-size: 0.9rem; font-weight: 600; color: #1f2937; }
-.cat-select-text.placeholder { font-weight: 500; color: #9ca3af; }
+/* Sin llamarla "placeholder": en Bootstrap esa clase pinta una barra gris y tapa el texto */
+.cat-select-text.cat-select-empty { font-weight: 500; color: #6b7280; }
 .cat-select-caret { color: #9ca3af; flex: 0 0 auto; }
 
 /* Bottom-sheet que sube desde abajo */

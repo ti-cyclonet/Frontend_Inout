@@ -1,3 +1,5 @@
+import Swal from 'sweetalert2';
+import { UnitShortPipe } from '../../../shared/pipes/unit-short.pipe';
 import { VideoUrlFieldComponent, videoUrlPayload } from '../../../shared/components/video-url-field/video-url-field.component';
 import { Component, OnInit, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -19,7 +21,7 @@ import { map, switchMap } from 'rxjs/operators';
 @Component({
   selector: 'app-material-composition',
   standalone: true,
-  imports: [CommonModule, FormsModule, NumberFormatPipe, ImageManagerComponent, ResalePricingComponent, InfoTipComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
+  imports: [UnitShortPipe, CommonModule, FormsModule, NumberFormatPipe, ImageManagerComponent, ResalePricingComponent, InfoTipComponent, BarcodeFieldComponent, VideoUrlFieldComponent],
   templateUrl: './material-composition.component.html',
   styleUrl: './material-composition.component.css'
 })
@@ -401,7 +403,7 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
         .pipe(map((barcodeWarning) => ({ saved, barcodeWarning }))))
     ).subscribe({
       next: ({ barcodeWarning }) => {
-        if (barcodeWarning) alert('El material compuesto se guardó, pero no sus códigos de barras: ' + barcodeWarning);
+        if (barcodeWarning) Swal.fire({ icon: 'warning', title: 'Se guardó, pero sin códigos de barras', text: barcodeWarning, confirmButtonText: 'Entendido' });
         if (!this.editingMaterialId) this.updateMaterialsStock();
         this.saving = false;
         this.closeModal();
@@ -413,7 +415,7 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
         const errorMsg = Array.isArray(error.error?.message) 
           ? error.error.message.join(', ') 
           : error.error?.message || error.message || 'Error interno del servidor';
-        alert('Error del servidor: ' + errorMsg);
+        Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: errorMsg, confirmButtonText: 'Entendido' });
         this.saving = false;
       }
     });
@@ -640,7 +642,7 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
     });
     
     if (hasErrors) {
-      alert(`No se pueden agregar los siguientes materiales porque no tienen stock disponible:\n\n${errorMaterials.join('\n')}`);
+      Swal.fire({ icon: 'warning', title: 'Materiales sin stock', text: `No se pueden agregar porque no tienen stock disponible: ${errorMaterials.join(', ')}`, confirmButtonText: 'Entendido' });
       return;
     }
     
@@ -783,7 +785,7 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
       },
       error: (error) => {
         console.error('Error creating category:', error);
-        alert('No se pudo crear la categorÃ­a: ' + (error.error?.message || 'Error desconocido'));
+        Swal.fire({ icon: 'error', title: 'No se pudo crear la categoría', text: error.error?.message || 'Intenta de nuevo.', confirmButtonText: 'Entendido' });
       }
     });
   }
@@ -954,7 +956,7 @@ export class MaterialCompositionComponent implements OnInit, OnChanges {
       },
       error: (error) => {
         console.error('Error loading material:', error);
-        alert('No se pudo cargar el material');
+        Swal.fire({ icon: 'error', title: 'No se pudo cargar el material', text: 'Intenta de nuevo.', confirmButtonText: 'Entendido' });
       }
     });
   }

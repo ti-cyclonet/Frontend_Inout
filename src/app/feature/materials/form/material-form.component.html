@@ -312,11 +312,11 @@
                 </div>
                 <div class="review-field">
                   <span class="review-label">Unidad de Medida</span>
-                  <span class="review-value">{{ materialForm.get('measurementUnit')?.value || '—' }}</span>
+                  <span class="review-value">{{ (materialForm.get('measurementUnit')?.value | unitShort) || '—' }}</span>
                 </div>
                 <div class="review-field" *ngIf="useDifferentDischargeUnit">
                   <span class="review-label">Unidad de Descarga</span>
-                  <span class="review-value">{{ materialForm.get('dischargeUnit')?.value || '—' }}</span>
+                  <span class="review-value">{{ (materialForm.get('dischargeUnit')?.value | unitShort) || '—' }}</span>
                 </div>
                 <div class="review-field" *ngIf="usesPack && packSizeHint">
                   <span class="review-label">Contenido</span>

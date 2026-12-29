@@ -1,3 +1,4 @@
+import { UnitShortPipe } from '../../shared/pipes/unit-short.pipe';
 import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { FitRows } from '../../shared/utils/fit-rows';
 import { CommonModule } from '@angular/common';
@@ -14,7 +15,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-products-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ProductFormComponent, NumberFormatPipe, LabelPrinterComponent],
+  imports: [UnitShortPipe, CommonModule, FormsModule, ProductFormComponent, NumberFormatPipe, LabelPrinterComponent],
   templateUrl: './products-list.component.html',
   styleUrls: ['./products-list.component.css']
 })
