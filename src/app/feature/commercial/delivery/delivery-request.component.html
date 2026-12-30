@@ -253,6 +253,18 @@
           </span>
         </div>
 
+        <!-- Lo que dejó el domiciliario al entregar: ayuda a decidir si confirmar -->
+        <ng-container *ngIf="contract.deliveryPhotos?.length || contract.deliveryNote">
+          <div class="delivery-photos-title">Entrega del domiciliario</div>
+          <div class="delivery-photos" *ngIf="contract.deliveryPhotos?.length">
+            <a *ngFor="let p of contract.deliveryPhotos; let i = index" [href]="p.url" target="_blank" rel="noopener"
+               [attr.aria-label]="'Ver foto ' + (i + 1) + ' de la entrega'">
+              <img [src]="p.url" alt="" loading="lazy" />
+            </a>
+          </div>
+          <div class="delivery-note" *ngIf="contract.deliveryNote">«{{ contract.deliveryNote }}»</div>
+        </ng-container>
+
         <!-- Chat: desde que ambas partes firman el contrato; con el trabajo
              Completado/Evaluado se abre en solo lectura -->
         <button class="btn-close-work" type="button"
