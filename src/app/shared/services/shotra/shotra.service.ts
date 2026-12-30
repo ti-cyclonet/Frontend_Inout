@@ -505,6 +505,9 @@ export interface ShotraContract {
   providerCompletedAt?: string | null;
   requesterConfirmedAt?: string | null;
   completedAt?: string | null;
+  /** Lo que dejó el domiciliario al marcar la entrega */
+  deliveryPhotos?: { id: string; url: string; createdAt: string }[];
+  deliveryNote?: string | null;
   ratings?: ShotraRating[];
 }
 
