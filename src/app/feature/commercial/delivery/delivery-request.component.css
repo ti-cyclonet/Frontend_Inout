@@ -874,6 +874,7 @@
   font-size: 0.8rem; color: #065f46; background: #ecfdf5;
   border: 1px solid #a7f3d0; border-radius: 8px; padding: 0.5rem 0.7rem;
 }
+.offer-verified { margin-left: 6px; color: #15803d; font-size: 0.75rem; font-weight: 700; white-space: nowrap; cursor: help; }
 .offer-via-route {
   display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
   font-size: 0.7rem; font-weight: 700; color: #065f46; background: #d1fae5;
