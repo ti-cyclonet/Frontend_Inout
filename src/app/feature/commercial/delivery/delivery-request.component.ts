@@ -27,7 +27,7 @@ import {
 } from '../../../shared/services/shotra/shotra.service';
 import { UiPrefsService } from '../../../shared/services/ui-prefs/ui-prefs.service';
 import { DeliveryLauncherService, DeliveryPrefill } from '../../../shared/services/delivery-launcher.service';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { InfoTipComponent } from '../../../shared/components/info-tip/info-tip.component';
@@ -110,6 +110,19 @@ export class DeliveryRequestComponent implements OnDestroy {
   // Contrato de la solicitud abierta (si existe) + flujo de cierre
   contract: ShotraContract | null = null;
   showConfirmForm = false;
+
+  // Reportar o bloquear a un domiciliario
+  safetyPerson: { id: string; name: string } | null = null;
+  safetyForm = { reason: '', description: '', block: true };
+  safetyBusy = false;
+  readonly reportReasons = [
+    { value: 'UNSAFE', label: 'Me sentí en peligro' },
+    { value: 'HARASSMENT', label: 'Acoso o mal trato' },
+    { value: 'FRAUD', label: 'Estafa o engaño' },
+    { value: 'IMPERSONATION', label: 'No es quien dice ser' },
+    { value: 'INAPPROPRIATE', label: 'Contenido inapropiado' },
+    { value: 'OTHER', label: 'Otro' },
+  ];
   confirming = false;
   uploadingVoucher = false;
   payment: { method: ShotraPaymentMethod; amount?: number; note?: string; voucherUrl?: string } = { method: 'CASH' };
@@ -1041,6 +1054,7 @@ export class DeliveryRequestComponent implements OnDestroy {
     this.closeChat();
     this.chatMessages = [];
     this.questions = [];
+    this.safetyPerson = null;
     this.shotra.getRequest(req.id).subscribe({
       next: (detail) => {
         this.selectedRequest = detail;
@@ -1092,6 +1106,7 @@ export class DeliveryRequestComponent implements OnDestroy {
 
   closeDetail(): void {
     this.selectedRequest = null;
+    this.safetyPerson = null;
     this.contract = null;
     this.showConfirmForm = false;
     this.closeChat();
@@ -1320,6 +1335,62 @@ export class DeliveryRequestComponent implements OnDestroy {
       error: (err) => {
         this.confirming = false;
         Swal.fire('Error', this.readError(err, 'No se pudo cerrar el trabajo.'), 'error');
+      },
+    });
+  }
+
+  // ─── Reportar o bloquear ──────────────────────────────────────────────────
+
+  providerName(id: string): string | undefined {
+    return this.selectedRequest?.proposals?.find((p) => p.provider?.id === id)?.provider?.displayName;
+  }
+
+  openSafety(id: string, name?: string): void {
+    this.safetyForm = { reason: '', description: '', block: true };
+    this.safetyPerson = { id, name: name || 'el domiciliario' };
+  }
+
+  closeSafety(): void {
+    this.safetyPerson = null;
+  }
+
+  submitReport(): void {
+    const person = this.safetyPerson;
+    if (!person || this.safetyBusy) return;
+    const { reason, block } = this.safetyForm;
+    this.runSafety(
+      this.shotra.reportPerson({
+        profileId: person.id,
+        reason,
+        description: this.safetyForm.description.trim(),
+        block,
+        ...(this.contract?.providerId === person.id ? { contractId: this.contract.id } : { requestId: this.selectedRequest?.id }),
+      }),
+      'Recibimos tu reporte',
+      `Soporte de Shotra lo va a revisar. No le diremos que fuiste tú.${block ? ' También quedó bloqueado.' : ''}`,
+    );
+  }
+
+  blockOnly(): void {
+    const person = this.safetyPerson;
+    if (!person || this.safetyBusy) return;
+    this.runSafety(this.shotra.blockPerson(person.id), 'Domiciliario bloqueado', 'No verá tus domicilios ni podrá enviarte ofertas.');
+  }
+
+  private runSafety(action: Observable<unknown>, title: string, text: string): void {
+    this.safetyBusy = true;
+    action.subscribe({
+      next: () => {
+        this.safetyBusy = false;
+        this.safetyPerson = null;
+        Swal.fire({ icon: 'success', title, text });
+        // Su oferta pendiente y sus preguntas pudieron retirarse
+        if (this.selectedRequest) this.openDetail(this.selectedRequest);
+        this.refreshRequestsSilently();
+      },
+      error: (err) => {
+        this.safetyBusy = false;
+        Swal.fire('Error', this.readError(err, 'No se pudo completar.'), 'error');
       },
     });
   }
