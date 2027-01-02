@@ -276,6 +276,18 @@ export class ShotraService {
     );
   }
 
+  // ─── Seguridad ─────────────────────────────────────────────────────────────
+
+  /** Reportar a una persona ante soporte de Shotra (y bloquearla si `block`). */
+  reportPerson(dto: { profileId: string; reason: string; description: string; block: boolean; requestId?: string; contractId?: string }): Observable<unknown> {
+    return this.request((token) => this.http.post(`${this.shotraApi}/safety/reports`, dto, { headers: this.authHeaders(token) }));
+  }
+
+  /** Bloquear: dejan de cruzarse en solicitudes y ofertas. */
+  blockPerson(profileId: string): Observable<unknown> {
+    return this.request((token) => this.http.post(`${this.shotraApi}/safety/blocks/${profileId}`, {}, { headers: this.authHeaders(token) }));
+  }
+
   // ─── Evaluación ────────────────────────────────────────────────────────────
 
   /** Calificar al domiciliario tras un trabajo completado (1–5 + criterios). */
@@ -446,6 +458,7 @@ export interface ShotraQuestion {
   question: string;
   answer: string | null;
   askerName?: string;
+  askerId?: string;
 }
 
 export interface ShotraProposal {

@@ -292,6 +292,9 @@
         <div class="contract-rated-note" *ngIf="isContractClosed() && hasRated()">
           ✔ Ya calificaste este servicio.
         </div>
+        <button class="btn-safety" type="button" *ngIf="contract.providerId as id" (click)="openSafety(id, providerName(id))">
+          ⚑ Reportar o bloquear al domiciliario
+        </button>
       </div>
 
       <hr />
@@ -312,6 +315,8 @@
             </button>
             <div class="question-hint">La verán todos los domiciliarios y no se puede editar.</div>
           </ng-container>
+          <button class="btn-safety" type="button" *ngIf="q.askerId as id" (click)="openSafety(id, q.askerName)"
+                  [attr.aria-label]="'Reportar o bloquear a ' + (q.askerName || 'este domiciliario')">⚑ Reportar o bloquear</button>
         </div>
       </ng-container>
 
@@ -355,6 +360,8 @@
             <button class="btn-accept" type="button" (click)="acceptProposal(p)">Aceptar</button>
             <button class="btn-reject" type="button" (click)="rejectProposal(p)">Rechazar</button>
           </div>
+          <button class="btn-safety" type="button" *ngIf="!contract && p.provider?.id as id" (click)="openSafety(id, p.provider?.displayName)"
+                  [attr.aria-label]="'Reportar o bloquear a ' + (p.provider?.displayName || 'este domiciliario')">⚑ Reportar o bloquear</button>
         </div>
       </div>
     </div>
@@ -419,6 +426,51 @@
       <button class="btn-secondary" type="button" (click)="closeConfirmForm()">Cancelar</button>
       <button class="btn-primary" type="button" (click)="submitConfirmReceipt()" [disabled]="confirming">
         {{ confirming ? 'Cerrando…' : 'Confirmar y cerrar' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Vista: Reportar o bloquear -->
+  <div class="drawer-sheet" *ngIf="safetyPerson as person">
+    <div class="sheet-head">
+      <button class="sheet-back" type="button" (click)="closeSafety()">← Volver</button>
+      <h6>Reportar o bloquear</h6>
+    </div>
+
+    <div class="sheet-body">
+      <div class="form-group">
+        <label>¿Qué pasó con {{ person.name }}?</label>
+        <div class="pay-methods">
+          <button type="button" class="pay-method" *ngFor="let r of reportReasons"
+                  [class.active]="safetyForm.reason === r.value"
+                  [attr.aria-pressed]="safetyForm.reason === r.value"
+                  (click)="safetyForm.reason = r.value">
+            <span class="pay-label">{{ r.label }}</span>
+          </button>
+        </div>
+      </div>
+      <p class="safety-emergency" *ngIf="safetyForm.reason === 'UNSAFE'">
+        Si estás en peligro ahora, llama al <a href="tel:123">123</a>.
+      </p>
+      <div class="form-group">
+        <label for="safetyText">Cuéntanos qué pasó</label>
+        <textarea id="safetyText" [(ngModel)]="safetyForm.description" name="safetyText" class="form-control" rows="4" maxlength="1000"
+                  placeholder="Solo lo lee el equipo de soporte de Shotra."></textarea>
+      </div>
+      <label class="safety-check">
+        <input type="checkbox" [(ngModel)]="safetyForm.block" name="safetyBlock" /> Bloquear también
+      </label>
+      <p class="detail-desc">
+        Al bloquear, no verá tus domicilios ni podrá enviarte ofertas. No le avisaremos.
+        Si tienen un servicio en curso, sigue hasta que termine. Puedes desbloquear desde la app de Shotra.
+      </p>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn-secondary" type="button" (click)="blockOnly()" [disabled]="safetyBusy">Solo bloquear</button>
+      <button class="btn-primary" type="button" (click)="submitReport()"
+              [disabled]="safetyBusy || !safetyForm.reason || safetyForm.description.trim().length < 10">
+        {{ safetyBusy ? 'Enviando…' : 'Enviar reporte' }}
       </button>
     </div>
   </div>
