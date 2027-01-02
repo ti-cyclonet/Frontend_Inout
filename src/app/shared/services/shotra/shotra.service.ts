@@ -475,6 +475,8 @@ export interface ShotraProposal {
     avatarUrl?: string;
     averageRating?: number;
     completedJobs?: number;
+    /** Fecha en que soporte de Shotra verificó su identidad (insignia) */
+    identityVerifiedAt?: string | null;
   };
   // Hasta 3 fotos que el domiciliario eligió mostrar en esta oferta puntual.
   images?: { id: string; imageUrl: string; title: string }[];

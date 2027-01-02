@@ -50,6 +50,14 @@ describe('DeliveryRequestComponent: reportar o bloquear', () => {
     expect(shotra.getRequest).toHaveBeenCalledTimes(2);
   });
 
+  it('muestra la insignia solo al domiciliario verificado', async () => {
+    await open();
+    expect(el().querySelector('.offer-verified')).toBeNull();
+    fixture.componentInstance.selectedRequest!.proposals[0].provider!.identityVerifiedAt = '2027-01-02T15:00:00Z';
+    fixture.detectChanges();
+    expect(el().querySelector('.offer-verified')!.textContent).toContain('Identidad verificada');
+  });
+
   it('desde el contrato: un solo acceso y permite solo bloquear', async () => {
     await open({ id: 'c1', code: 'SHO-1', status: 'SIGNED', agreedPrice: 9000, providerId: 'd1' });
     expect(el().querySelectorAll('.btn-safety').length).toBe(1);

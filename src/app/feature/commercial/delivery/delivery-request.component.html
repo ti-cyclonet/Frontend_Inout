@@ -338,6 +338,8 @@
           <div class="offer-provider">
             {{ p.provider?.displayName || 'Domiciliario' }}
             <span class="offer-rating" *ngIf="p.provider?.averageRating">★ {{ p.provider?.averageRating | number:'1.1-1' }}</span>
+            <span class="offer-verified" *ngIf="p.provider?.identityVerifiedAt"
+              title="Shotra comprobó su documento de identidad">✔ Identidad verificada</span>
             <span class="offer-via-route" *ngIf="p.viaRoute"
               title="Este domiciliario ya iba de camino por tu zona; por eso puede cobrarte menos">En ruta</span>
           </div>
